@@ -1,0 +1,16 @@
+# Not shipped: weights, logs, the built drone-side repo, Python caches
+data/
+logs/
+drone_nav/px4-ros2-drone-nav/
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.ulg
+*.db3
+*.mcap
+.venv/
+venv/
