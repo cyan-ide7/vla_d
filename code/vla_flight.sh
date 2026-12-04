@@ -35,8 +35,14 @@ D=$REPO/test_worlds/vla_follow/recordings/$LABEL
 RLOG=$D/relay/$RLOG_NAME
 T=test_worlds/vla_follow
 FLIGHT_S=${FLIGHT_S:-480}
+# Python venvs (RUN.md step 3); override with VLA_VENV_DETECTOR / VLA_VENV_BRAIN (setup/env.sh).
+VLA_VENV_DETECTOR="${VLA_VENV_DETECTOR:-$HOME/venvs/vla-detector-cu126}"
+VLA_VENV_BRAIN="${VLA_VENV_BRAIN:-$HOME/venvs/vla-vlm-cu126}"
+for v in "$VLA_VENV_DETECTOR" "$VLA_VENV_BRAIN"; do
+  [ -x "$v/bin/python" ] || { echo "VENV_MISSING: no python at $v/bin/python (set VLA_VENV_DETECTOR / VLA_VENV_BRAIN; RUN.md step 3)"; exit 7; }
+done
 [ -e "$S" ] || [ -e "$D" ] && { echo "label $LABEL already used"; exit 3; }
-# Host gate (owner's step 0, 2026-11-12): AC adapter online=1 or no flight (nothing is started);
+# Host gate report (owner's step 0, 2026-11-12): power supplies are logged, not checked (laptop or desktop);
 # governor and core frequencies under a short load are reported. No system setting is changed.
 HG_TMP=$(mktemp -p "$VLA_LOGS/runs" host_gate_pre.XXXXXX.txt); python3 -I "$SCR/code/host_gate.py" pre "$HG_TMP"; hg=$?
 [ $hg = 0 ] || { echo "HOST_GATE_PRE_FAIL: not flying (report: $HG_TMP)"; exit 4; }
@@ -228,13 +234,13 @@ export SEED_RULE=${SEED_RULE:-}
 step "IDENTITY_MODE seed_ambig=$SEED_AMBIG row5=$ROW5 seed_rule=${SEED_RULE:-file} idlad=$IDLAD"
 # 1. detector: load + warm up on real frames
 cd "$SCR/code"
-(OMP_NUM_THREADS=2 nice -n 10 ~/venvs/vla-detector-cu126/bin/python -I vla_detect_live.py "$D/live" 2400 > "$D/detect_live.out" 2>&1) &
+(OMP_NUM_THREADS=2 nice -n 10 "$VLA_VENV_DETECTOR/bin/python" -I vla_detect_live.py "$D/live" 2400 > "$D/detect_live.out" 2>&1) &
 P_DET=$!; PIDS+=($P_DET)
 step "DETECTOR_STARTED pid=$P_DET"
 if [ -n "${BRAIN_CMD:-}" ]; then  # S12: loads in parallel with the detector (takeoff race)
   mkdir -p "$D/live/brain"
   (HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLM_PERFRAME=${VLM_PERFRAME:-0} OMP_NUM_THREADS=2 nice -n 10 \
-    ~/venvs/vla-vlm-cu126/bin/python -I "$SCR/code/vlm_brain.py" "$D/live/brain" "$BRAIN_CMD" 2400 > "$D/brain.out" 2>&1) &
+    "$VLA_VENV_BRAIN/bin/python" -I "$SCR/code/vlm_brain.py" "$D/live/brain" "$BRAIN_CMD" 2400 > "$D/brain.out" 2>&1) &
   P_BRAIN=$!; PIDS+=($P_BRAIN)
   step "BRAIN_STARTED pid=$P_BRAIN cmd=\"$BRAIN_CMD\" perframe=${VLM_PERFRAME:-0}"
 fi
@@ -289,7 +295,7 @@ step "RELAY_ALIVE"
 
 # 3. recorders (light; verified in flight B), also before takeoff
 docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; cd /workspace/test_worlds/vla_follow/recordings/$LABEL && exec timeout -s INT 2400 ros2 bag record -o bag --use-sim-time /stereo_depth/points /fmu/out/vehicle_odometry /fmu/out/vehicle_local_position_v1 /fmu/out/vehicle_attitude /drone_city_nav/vehicle_state /drone_city_nav/mppi/navigation_health /drone_city_nav/navigation_objective /drone_city_nav/mission_waypoint_acknowledgement /drone_city_nav/obstacle_memory_status /drone_city_nav/vertical_safety/terrain /drone_city_nav/vertical_safety/stop_height /clock > bag_record.log 2>&1"
-(STOP_FILE="$D/live/stop" OMP_NUM_THREADS=2 nice -n 10 ~/venvs/vla-detector-cu126/bin/python -I vla_host_capture.py record "$D/rgb" 2400 > "$D/record.out" 2>&1) &
+(STOP_FILE="$D/live/stop" OMP_NUM_THREADS=2 nice -n 10 "$VLA_VENV_DETECTOR/bin/python" -I vla_host_capture.py record "$D/rgb" 2400 > "$D/record.out" 2>&1) &
 P_REC=$!
 step "RECORDERS_STARTED"
 # S12-4 VIEW-1 (user approval U4): VIEW=1 (default 1 with GUI=1) = a read-only container subscriber (view1_sender.py,
@@ -312,11 +318,11 @@ if [ "${LADDER:-0}" = 1 ]; then
   cat > "$S/restart_det.sh" <<RS
 cd "$SCR/code"; cp -f "$D/live/detect_live.jsonl" "$D/live/detect_live.part\$(date +%s).jsonl" 2>/dev/null
 export HSV=$HSV TRACKER=$TRACKER FASTDDS_BUILTIN_TRANSPORTS=UDPv4 YOLO_AUTOINSTALL=False GZ_PARTITION="$GZ_PARTITION" GZ_IP=127.0.0.1 SEED_AMBIG=$SEED_AMBIG ROW5=$ROW5 SEED_RULE=$SEED_RULE IDLAD=$IDLAD
-OMP_NUM_THREADS=2 exec nice -n 10 $HOME/venvs/vla-detector-cu126/bin/python -I vla_detect_live.py "$D/live" 2400 >> "$D/detect_live.out" 2>&1
+OMP_NUM_THREADS=2 exec nice -n 10 "$VLA_VENV_DETECTOR/bin/python" -I vla_detect_live.py "$D/live" 2400 >> "$D/detect_live.out" 2>&1
 RS
   cat > "$S/restart_brain.sh" <<RS
 cd "$SCR/code"; export GZ_PARTITION="$GZ_PARTITION" GZ_IP=127.0.0.1 FASTDDS_BUILTIN_TRANSPORTS=UDPv4 SEED_AMBIG=$SEED_AMBIG
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLM_PERFRAME=${VLM_PERFRAME:-0} OMP_NUM_THREADS=2 exec nice -n 10 $HOME/venvs/vla-vlm-cu126/bin/python -I "$SCR/code/vlm_brain.py" "$D/live/brain" "${BRAIN_CMD:-}" 2400 >> "$D/brain.out" 2>&1
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLM_PERFRAME=${VLM_PERFRAME:-0} OMP_NUM_THREADS=2 exec nice -n 10 "$VLA_VENV_BRAIN/bin/python" -I "$SCR/code/vlm_brain.py" "$D/live/brain" "${BRAIN_CMD:-}" 2400 >> "$D/brain.out" 2>&1
 RS
   cat > "$S/restart_trk.sh" <<RS
 cd "$SCR/code"; cp -f "$D/live/follow_live.jsonl" "$D/live/follow_live.part\$(date +%s).jsonl" 2>/dev/null

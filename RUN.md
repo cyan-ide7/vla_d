@@ -13,7 +13,8 @@ a watchdog) stop the flight on a safety rule or a simulator stall. Nothing here 
   `python3-gz-transport13`, `python3-gz-msgs10`), `python3-opencv`, `python3-numpy`, `python3-venv`, `git`, `curl`.
   The host runs the tracker, the monitor and the viewers; the Gazebo server, PX4, the planner, the relay, the Gazebo GUI
   and RViz run in the drone-side repo's container (`drone-gazebo-dev:latest`, built by step 6).
-- A laptop must be on mains power: the launcher refuses to fly on battery.
+- Desktop or laptop: nothing to do. The launcher logs the power state (`host_gate.txt`) but never refuses on it; on
+  a laptop, mains power is still advised (two earlier simulator stalls coincided with the adapter reading offline).
 
 ## 2. Steps (copy-paste, from the clone)
 
@@ -21,7 +22,9 @@ a watchdog) stop the flight on a safety rule or a simulator stall. Nothing here 
 git clone https://github.com/VLA-org/Middleware.git && cd Middleware
 source setup/env.sh                      # sets VLA_ROOT, VLA_NAV, VLA_DATA, VLA_LOGS; do this in every new shell
 ```
-3. Two Python venvs, at these exact paths (the launcher runs them from there). Skip if you already have them.
+3. Two Python venvs. Skip if you already have them. The launcher runs them from these default paths; to use others,
+   set `VLA_VENV_DETECTOR` and `VLA_VENV_BRAIN` (folders holding `bin/python`; see `setup/env.sh`). Both requirements
+   files start with `--extra-index-url https://download.pytorch.org/whl/cu126`, where the `+cu126` torch wheels come from.
 ```bash
 python3 -m venv ~/venvs/vla-detector-cu126 && ~/venvs/vla-detector-cu126/bin/pip install -r setup/requirements-detector.txt
 python3 -m venv ~/venvs/vla-vlm-cu126      && ~/venvs/vla-vlm-cu126/bin/pip install -r setup/requirements-vlm.txt
@@ -39,6 +42,8 @@ setup/get_models.sh                      # setup/get_models.sh --check only chec
 ```bash
 setup/build_drone_nav.sh
 ```
+   Already have a built drone side at `a561f3e9` (from an earlier clone)? Set `VLA_NAV` to it before step 6: the
+   script checks its tree and finds everything built, so a run starts in minutes instead of a fresh ~30-minute build.
 7. Fly. Arguments: world, truth file, scenario, director arguments, a new flight name (each name only once).
 ```bash
 # E7 course (the car drives seven legs at 2.5 m/s)
@@ -102,7 +107,9 @@ fallback: it loads whatever file `$VLA_WEIGHTS` names.
 
 ## 7. Troubleshooting
 
-- `HOST_GATE_PRE_FAIL: not flying` (exit 4): no mains power. Plug in the charger.
+- `ABORT_BEFORE_TAKEOFF no takeoff in 400 s` on the first launch after a week: the drone-side repo deleted its old
+  logs at launch (`sim.log`: "Simulation log pruning: deleted …") and the launcher lost its run folder. Fly again.
+- `VENV_MISSING` (exit 7): no `bin/python` in a venv folder; create it (step 3) or set `VLA_VENV_DETECTOR` / `VLA_VENV_BRAIN`.
 - `ABORT: host not quiet in 600 s` (exit 3): a container is left (run the stop command below) or the machine is busy.
 - `MEM_LAUNCH_GATE_FAIL` (exit 6): less than 8000 MiB available memory. Close programs.
 - `HOST_GATE_RATE_FAIL ending before arming` (exit 5) or `ABORT 3 stalls within 60 s` in `watchdog.log`: the simulator
@@ -118,9 +125,6 @@ fallback: it loads whatever file `$VLA_WEIGHTS` names.
 - Honest status: 0 of 4 scored E7 flights met every pre-registered line (two ended by the monitor's 15 m wrong-target
   rule on a held goal, one by a host stall); the crowd-b flight met every tested line.
 - Open item: planner routes can pass within 2.0 m of a building (6 of 4009 routes, all at one corner); not fixed.
-- The launcher requires a mains power supply entry reading online (`code/host_gate.py`): a desktop whose kernel lists
-  no mains supply under `/sys/class/power_supply` is refused. Changing that is a code change, not made here.
-- The venv paths `~/venvs/vla-detector-cu126` and `~/venvs/vla-vlm-cu126` are fixed in `code/vla_flight.sh`.
 - A fresh docker image and build are not byte-identical to the ones that flew (packages install at build time).
 - The launcher needs a quiet machine: load < 1.5, >= 8000 MiB free memory, simulator at >= 0.96 real time.
 

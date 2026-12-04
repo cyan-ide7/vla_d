@@ -2,7 +2,8 @@
 power setting.
 
   python3 host_gate.py pre <out_txt>
-      Pre-flight: AC adapter (power_supply type Mains) must read online=1, else exit 1.
+      Pre-flight report (never refuses on power: desktops have no battery / adapter entry, and a laptop may fly on
+      battery): the power supplies under ${VLA_POWER_SUPPLY_DIR:-/sys/class/power_supply} are logged only.
       Reports governor, platform profile, energy-performance preference and the per-core
       frequencies idle and under a short load (4 s, one busy process per 2 logical CPUs).
   python3 host_gate.py rate <gz_stats_csv> <wall_from> <wall_to> [<min_rate>=0.96] [<block_s>=15]
@@ -47,11 +48,11 @@ def _busy(t_end):
 
 def pre(out_txt):
     lines = []
-    mains = [d for d in glob.glob("/sys/class/power_supply/*") if rd(d + "/type") == "Mains"]
+    psd = os.environ.get("VLA_POWER_SUPPLY_DIR", "/sys/class/power_supply")
+    mains = [d for d in glob.glob(psd + "/*") if rd(d + "/type") == "Mains"]
     ac = {os.path.basename(d): rd(d + "/online") for d in mains}
-    ok = bool(ac) and all(v == "1" for v in ac.values())
     lines.append(f"ac_adapter {' '.join(f'{k}.online={v}' for k, v in ac.items()) or 'none found'}")
-    for d in glob.glob("/sys/class/power_supply/BAT*"):
+    for d in glob.glob(psd + "/BAT*"):
         lines.append(f"battery {os.path.basename(d)} status={rd(d + '/status')} capacity={rd(d + '/capacity')}%")
     govs = sorted({rd(p) for p in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor")})
     epp = sorted({rd(p) for p in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/energy_performance_preference")})
@@ -71,12 +72,12 @@ def pre(out_txt):
         p.join()
     lines.append(f"freq_load  {summary(loaded)}  ({n} busy processes, sampled at 3 s)")
     lines.append(f"freq_load_per_core {' '.join(f'{f:.0f}' for f in loaded)}")
-    lines.append("HOST_GATE_PRE " + ("PASS" if ok else "FAIL ac adapter not online"))
+    lines.append("HOST_GATE_PRE PASS (power supply logged, not checked)")
     text = "\n".join(lines)
     with open(out_txt, "a") as f:
         f.write(text + "\n")
     print(text)
-    return 0 if ok else 1
+    return 0
 
 
 def rate(csv_p, w0, w1, min_rate=0.96, block_s=15.0):
