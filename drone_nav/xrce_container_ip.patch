@@ -1,0 +1,42 @@
+diff --git a/scripts/px4_parameter_runtime.sh b/scripts/px4_parameter_runtime.sh
+index 3bd2503..0000000 100644
+--- a/scripts/px4_parameter_runtime.sh
++++ b/scripts/px4_parameter_runtime.sh
+@@ -1,9 +1,33 @@
+ #!/usr/bin/env bash
+ # The PX4 parameters one simulated vehicle flies with: the estimator sources
+ # of the localization profile and the simulation-only heading source, exported
+ # for the autopilot's startup, and the speed and acceleration profile, streamed
+ # into its SITL console. Sourced by run_drone_nav_sim.sh, which owns every
+ # variable read here.
+ 
++# Docker Desktop's host-network mode can route a loopback XRCE reply to the
++# container gateway instead of the PX4 client's loopback socket. Point the
++# client at this container's reachable interface address; discover it on each
++# launch because Docker assigns the address dynamically. An explicit
++# PX4_UXRCE_DDS_AGENT_IP or PX4_PARAM_UXRCE_DDS_AG_IP remains available for
++# environments that need a different endpoint.
++export_px4_uxrce_agent_address() {
++  if [[ -n "${PX4_PARAM_UXRCE_DDS_AG_IP:-}" ]]; then
++    return 0
++  fi
++
++  local agent_ip="${PX4_UXRCE_DDS_AGENT_IP:-}"
++  if [[ -z "${agent_ip}" ]]; then
++    agent_ip="$(python3 -c 'import fcntl, socket, struct; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); request = struct.pack("256s", b"eth0"); print(socket.inet_ntoa(fcntl.ioctl(s.fileno(), 0x8915, request)[20:24]))')"
++  fi
++  if [[ -z "${agent_ip}" ]]; then
++    echo "ERROR: cannot discover the PX4 XRCE agent address on eth0" >&2
++    return 1
++  fi
++
++  export PX4_PARAM_UXRCE_DDS_AG_IP="$(python3 -c 'import ipaddress, sys; value = int(ipaddress.IPv4Address(sys.argv[1])); print(value if value < 2**31 else value - 2**32)' "${agent_ip}")"
++  echo "PX4 XRCE agent address: ${agent_ip} (PX4_PARAM_UXRCE_DDS_AG_IP=${PX4_PARAM_UXRCE_DDS_AG_IP})"
++}
++
+ # The estimator sources are set before the autopilot starts, not typed into
+ # its console afterwards: rcS applies every PX4_PARAM_<name> before it starts
+@@ -18,2 +42,3 @@
+ export_px4_estimator_parameters() {
++  export_px4_uxrce_agent_address
+   # The simulated GNSS has no measurement delay: the Gazebo bridge stamps the

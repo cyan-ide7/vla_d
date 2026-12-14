@@ -1,5 +1,5 @@
 diff --git a/docs/replanning.md b/docs/replanning.md
-index e0581c3b..3cde3d60 100644
+index e0581c3..3cde3d6 100644
 --- a/docs/replanning.md
 +++ b/docs/replanning.md
 @@ -387,6 +387,63 @@ the materialised route's corners are then filleted:
@@ -67,7 +67,7 @@ index e0581c3b..3cde3d60 100644
  `persistent_planner_clearance_centering_passes` and
  `persistent_planner_maximum_clearance_centering_queries` bound the work, and
 diff --git a/docs/specification.md b/docs/specification.md
-index 595418bf..9527d978 100644
+index 595418b..9527d97 100644
 --- a/docs/specification.md
 +++ b/docs/specification.md
 @@ -119,9 +119,18 @@ aside, and this file what everything else is measured against.
@@ -121,7 +121,7 @@ index 595418bf..9527d978 100644
 +| 2026-11-20 | K27 | the stop height unknown when no tick computed one within 0.2 s | names K26's route-end hold as the exception | Agent; the review of f18ec009 (S12-14 J4) | the text left the S12-13 route-end hold out | this commit |
 +| 2026-11-20 | K31 | every continuous route ends in continuation and needs 15 m of certified route ahead | a continuous objective may carry its target's state: its route ends in a local stop admitted on the braking path at the target-matched speed, flown at the target's speed by a follow law and kept 4 m from the target's predicted path (off by default and in Urban) | Agent; the p1v Owner decisions (S12-15 N2, S12-16 N7 / N8) | S12-14 M1: P1 stood 2.5-4.4 s at the start and kept at least 15 m behind its goal (719 reserve rejections); S12-16 W7's frozen held-out model check | this commit |
 diff --git a/drone_city_nav/CMakeLists.txt b/drone_city_nav/CMakeLists.txt
-index cbd06cac..4246b37b 100644
+index cbd06ca..4246b37 100644
 --- a/drone_city_nav/CMakeLists.txt
 +++ b/drone_city_nav/CMakeLists.txt
 @@ -208,6 +208,7 @@ add_drone_city_nav_layer(
@@ -345,7 +345,7 @@ index cbd06cac..4246b37b 100644
                    tests/persistent_dstar_lite_planner_3d_feasibility_test.cpp)
    target_compile_features(persistent_dstar_lite_planner_3d_feasibility_test
 diff --git a/drone_city_nav/config/urban_mvp.yaml b/drone_city_nav/config/urban_mvp.yaml
-index 010a510d..576fd879 100644
+index 010a510..576fd87 100644
 --- a/drone_city_nav/config/urban_mvp.yaml
 +++ b/drone_city_nav/config/urban_mvp.yaml
 @@ -374,6 +374,21 @@ production_mppi_node:
@@ -457,7 +457,7 @@ index 010a510d..576fd879 100644
      # autopilot is read from the horizon (specification K17): the lag of the
 diff --git a/drone_city_nav/include/drone_city_nav/hold_at_speed_brake_3d.hpp b/drone_city_nav/include/drone_city_nav/hold_at_speed_brake_3d.hpp
 new file mode 100644
-index 00000000..4f02faeb
+index 0000000..4f02fae
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/hold_at_speed_brake_3d.hpp
 @@ -0,0 +1,113 @@
@@ -576,7 +576,7 @@ index 00000000..4f02faeb
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/horizontal_setpoint_limit_3d.hpp b/drone_city_nav/include/drone_city_nav/horizontal_setpoint_limit_3d.hpp
 new file mode 100644
-index 00000000..e2a77643
+index 0000000..e2a7764
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/horizontal_setpoint_limit_3d.hpp
 @@ -0,0 +1,92 @@
@@ -674,7 +674,7 @@ index 00000000..e2a77643
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/lidar_cloud_subscription_ros.hpp b/drone_city_nav/include/drone_city_nav/lidar_cloud_subscription_ros.hpp
 new file mode 100644
-index 00000000..ab2d6e74
+index 0000000..ab2d6e7
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/lidar_cloud_subscription_ros.hpp
 @@ -0,0 +1,49 @@
@@ -729,7 +729,7 @@ index 00000000..ab2d6e74
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/lidar_ingest_monitor_3d.hpp b/drone_city_nav/include/drone_city_nav/lidar_ingest_monitor_3d.hpp
 new file mode 100644
-index 00000000..e05c0065
+index 0000000..e05c006
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/lidar_ingest_monitor_3d.hpp
 @@ -0,0 +1,67 @@
@@ -801,7 +801,7 @@ index 00000000..e05c0065
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/mission_goal_capture.hpp b/drone_city_nav/include/drone_city_nav/mission_goal_capture.hpp
-index 3c8ad069..de00f683 100644
+index 3c8ad06..de00f68 100644
 --- a/drone_city_nav/include/drone_city_nav/mission_goal_capture.hpp
 +++ b/drone_city_nav/include/drone_city_nav/mission_goal_capture.hpp
 @@ -25,6 +25,13 @@ namespace drone_city_nav {
@@ -819,7 +819,7 @@ index 3c8ad069..de00f683 100644
  
  struct MissionGoalCaptureObservation {
 diff --git a/drone_city_nav/include/drone_city_nav/mppi_speed_policy.hpp b/drone_city_nav/include/drone_city_nav/mppi_speed_policy.hpp
-index ec0138fb..7a5fbbba 100644
+index ec0138f..7a5fbbb 100644
 --- a/drone_city_nav/include/drone_city_nav/mppi_speed_policy.hpp
 +++ b/drone_city_nav/include/drone_city_nav/mppi_speed_policy.hpp
 @@ -7,6 +7,7 @@
@@ -900,7 +900,7 @@ index ec0138fb..7a5fbbba 100644
                                            double terminal_speed_mps,
                                            const StoppingCapability& capability,
 diff --git a/drone_city_nav/include/drone_city_nav/persistent_dstar_lite_planner_3d.hpp b/drone_city_nav/include/drone_city_nav/persistent_dstar_lite_planner_3d.hpp
-index 4cef349b..9c8ce65a 100644
+index 4cef349..9c8ce65 100644
 --- a/drone_city_nav/include/drone_city_nav/persistent_dstar_lite_planner_3d.hpp
 +++ b/drone_city_nav/include/drone_city_nav/persistent_dstar_lite_planner_3d.hpp
 @@ -5,12 +5,15 @@
@@ -1039,7 +1039,7 @@ index 4cef349b..9c8ce65a 100644
    std::size_t raw_edge_validation_checks{0U};
    std::size_t adaptive_edge_queries{0U};
 diff --git a/drone_city_nav/include/drone_city_nav/route_execution_contract_3d.hpp b/drone_city_nav/include/drone_city_nav/route_execution_contract_3d.hpp
-index 44dc30ed..455dfefb 100644
+index 44dc30e..455dfef 100644
 --- a/drone_city_nav/include/drone_city_nav/route_execution_contract_3d.hpp
 +++ b/drone_city_nav/include/drone_city_nav/route_execution_contract_3d.hpp
 @@ -28,9 +28,12 @@ struct RouteContinuityLineage3D {
@@ -1058,7 +1058,7 @@ index 44dc30ed..455dfefb 100644
  // Only true endpoint semantics may shape the nominal route speed to zero.
  // Unknown enum values fail closed as terminal stops.
 diff --git a/drone_city_nav/include/drone_city_nav/route_lifecycle_3d.hpp b/drone_city_nav/include/drone_city_nav/route_lifecycle_3d.hpp
-index 2f8dbb7c..910c45a4 100644
+index 2f8dbb7..910c45a 100644
 --- a/drone_city_nav/include/drone_city_nav/route_lifecycle_3d.hpp
 +++ b/drone_city_nav/include/drone_city_nav/route_lifecycle_3d.hpp
 @@ -115,6 +115,9 @@ struct RouteProposalReplacementObservation3D {
@@ -1073,7 +1073,7 @@ index 2f8dbb7c..910c45a4 100644
  struct RouteProposalReplacementAssessment3D {
 diff --git a/drone_city_nav/include/drone_city_nav/route_target_state_3d.hpp b/drone_city_nav/include/drone_city_nav/route_target_state_3d.hpp
 new file mode 100644
-index 00000000..c558f84b
+index 0000000..c558f84
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/route_target_state_3d.hpp
 @@ -0,0 +1,67 @@
@@ -1145,7 +1145,7 @@ index 00000000..c558f84b
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/route_time_parameterization.hpp b/drone_city_nav/include/drone_city_nav/route_time_parameterization.hpp
-index 624c5ee7..4a3551fe 100644
+index 624c5ee..4a3551f 100644
 --- a/drone_city_nav/include/drone_city_nav/route_time_parameterization.hpp
 +++ b/drone_city_nav/include/drone_city_nav/route_time_parameterization.hpp
 @@ -3,6 +3,7 @@
@@ -1181,7 +1181,7 @@ index 624c5ee7..4a3551fe 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/setpoint_source_3d.hpp b/drone_city_nav/include/drone_city_nav/setpoint_source_3d.hpp
 new file mode 100644
-index 00000000..4c43a38b
+index 0000000..4c43a38
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/setpoint_source_3d.hpp
 @@ -0,0 +1,49 @@
@@ -1235,7 +1235,7 @@ index 00000000..4c43a38b
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/static_route_extension.hpp b/drone_city_nav/include/drone_city_nav/static_route_extension.hpp
-index 6cefd0ee..76606822 100644
+index 6cefd0e..7660682 100644
 --- a/drone_city_nav/include/drone_city_nav/static_route_extension.hpp
 +++ b/drone_city_nav/include/drone_city_nav/static_route_extension.hpp
 @@ -5,6 +5,7 @@
@@ -1287,7 +1287,7 @@ index 6cefd0ee..76606822 100644
                                         RouteReleaseReason3D reason) noexcept;
 diff --git a/drone_city_nav/include/drone_city_nav/terrain_estimate_3d.hpp b/drone_city_nav/include/drone_city_nav/terrain_estimate_3d.hpp
 new file mode 100644
-index 00000000..2d9e0825
+index 0000000..2d9e082
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/terrain_estimate_3d.hpp
 @@ -0,0 +1,184 @@
@@ -1476,7 +1476,7 @@ index 00000000..2d9e0825
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/trajectory_compiler_3d.hpp b/drone_city_nav/include/drone_city_nav/trajectory_compiler_3d.hpp
-index b6ee967c..6a609571 100644
+index b6ee967..6a60957 100644
 --- a/drone_city_nav/include/drone_city_nav/trajectory_compiler_3d.hpp
 +++ b/drone_city_nav/include/drone_city_nav/trajectory_compiler_3d.hpp
 @@ -3,6 +3,7 @@
@@ -1499,7 +1499,7 @@ index b6ee967c..6a609571 100644
  struct TrajectoryCompilerInput3D {
 diff --git a/drone_city_nav/include/drone_city_nav/vertical_descent_limit_3d.hpp b/drone_city_nav/include/drone_city_nav/vertical_descent_limit_3d.hpp
 new file mode 100644
-index 00000000..8b04bb0a
+index 0000000..8b04bb0
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/vertical_descent_limit_3d.hpp
 @@ -0,0 +1,157 @@
@@ -1662,7 +1662,7 @@ index 00000000..8b04bb0a
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/include/drone_city_nav/vertical_floor_guard_3d.hpp b/drone_city_nav/include/drone_city_nav/vertical_floor_guard_3d.hpp
 new file mode 100644
-index 00000000..daa9cff4
+index 0000000..daa9cff
 --- /dev/null
 +++ b/drone_city_nav/include/drone_city_nav/vertical_floor_guard_3d.hpp
 @@ -0,0 +1,129 @@
@@ -1796,7 +1796,7 @@ index 00000000..daa9cff4
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/launch/sensor_profile.py b/drone_city_nav/launch/sensor_profile.py
-index 2596e337..1c8a2898 100644
+index 2596e33..1c8a289 100644
 --- a/drone_city_nav/launch/sensor_profile.py
 +++ b/drone_city_nav/launch/sensor_profile.py
 @@ -55,6 +55,9 @@ STEREO_TOF_OBSERVABILITY = {
@@ -1810,7 +1810,7 @@ index 2596e337..1c8a2898 100644
      "lidar_surface_interpolation_enabled": False,
      "lidar_3d_minimum_range_m": 0.3,
 diff --git a/drone_city_nav/msg/NavigationHealth.msg b/drone_city_nav/msg/NavigationHealth.msg
-index 1f7f4fa8..3f152c9d 100644
+index 1f7f4fa..3f152c9 100644
 --- a/drone_city_nav/msg/NavigationHealth.msg
 +++ b/drone_city_nav/msg/NavigationHealth.msg
 @@ -20,3 +20,6 @@ uint32 recovery_attempts
@@ -1821,7 +1821,7 @@ index 1f7f4fa8..3f152c9d 100644
 +# next objective.
 +bool objective_expired
 diff --git a/drone_city_nav/msg/NavigationObjective.msg b/drone_city_nav/msg/NavigationObjective.msg
-index 854c41d1..f19deb94 100644
+index 854c41d..f19deb9 100644
 --- a/drone_city_nav/msg/NavigationObjective.msg
 +++ b/drone_city_nav/msg/NavigationObjective.msg
 @@ -9,3 +9,16 @@ uint64 sample_sequence
@@ -1842,7 +1842,7 @@ index 854c41d1..f19deb94 100644
 +geometry_msgs/Point target_position
 +geometry_msgs/Vector3 target_velocity
 diff --git a/drone_city_nav/src/execution_route_snapshot_3d.cpp b/drone_city_nav/src/execution_route_snapshot_3d.cpp
-index 64ba026f..8dae4ad2 100644
+index 64ba026..8dae4ad 100644
 --- a/drone_city_nav/src/execution_route_snapshot_3d.cpp
 +++ b/drone_city_nav/src/execution_route_snapshot_3d.cpp
 @@ -34,7 +34,8 @@ namespace {
@@ -1866,7 +1866,7 @@ index 64ba026f..8dae4ad2 100644
    }
    const double route_end_station_m = endStationM();
 diff --git a/drone_city_nav/src/execution_route_snapshot_3d_certification.cpp b/drone_city_nav/src/execution_route_snapshot_3d_certification.cpp
-index 61f0cc6a..0f50dd2c 100644
+index 61f0cc6..0f50dd2 100644
 --- a/drone_city_nav/src/execution_route_snapshot_3d_certification.cpp
 +++ b/drone_city_nav/src/execution_route_snapshot_3d_certification.cpp
 @@ -109,7 +109,8 @@ certifyExecutionRoute3DImpl(const ExecutionRouteActivation3D& activation,
@@ -1881,7 +1881,7 @@ index 61f0cc6a..0f50dd2c 100644
    const std::optional<ActiveIntent3D> active_intent =
 diff --git a/drone_city_nav/src/hold_at_speed_brake_3d.cpp b/drone_city_nav/src/hold_at_speed_brake_3d.cpp
 new file mode 100644
-index 00000000..1a5d1a32
+index 0000000..1a5d1a3
 --- /dev/null
 +++ b/drone_city_nav/src/hold_at_speed_brake_3d.cpp
 @@ -0,0 +1,101 @@
@@ -1988,7 +1988,7 @@ index 00000000..1a5d1a32
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/horizontal_setpoint_limit_3d.cpp b/drone_city_nav/src/horizontal_setpoint_limit_3d.cpp
 new file mode 100644
-index 00000000..6f2faa8c
+index 0000000..6f2faa8
 --- /dev/null
 +++ b/drone_city_nav/src/horizontal_setpoint_limit_3d.cpp
 @@ -0,0 +1,188 @@
@@ -2182,7 +2182,7 @@ index 00000000..6f2faa8c
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/lidar_cloud_subscription_ros.cpp b/drone_city_nav/src/lidar_cloud_subscription_ros.cpp
 new file mode 100644
-index 00000000..401043d6
+index 0000000..401043d
 --- /dev/null
 +++ b/drone_city_nav/src/lidar_cloud_subscription_ros.cpp
 @@ -0,0 +1,101 @@
@@ -2288,7 +2288,7 @@ index 00000000..401043d6
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/lidar_inertial_odometry_node.cpp b/drone_city_nav/src/lidar_inertial_odometry_node.cpp
-index 15275216..f19b7904 100644
+index 1527521..f19b790 100644
 --- a/drone_city_nav/src/lidar_inertial_odometry_node.cpp
 +++ b/drone_city_nav/src/lidar_inertial_odometry_node.cpp
 @@ -7,6 +7,7 @@
@@ -2346,7 +2346,7 @@ index 15275216..f19b7904 100644
    rclcpp::Publisher<px4_msgs::msg::VehicleOdometry>::SharedPtr odometry_pub_;
 diff --git a/drone_city_nav/src/lidar_ingest_monitor_3d.cpp b/drone_city_nav/src/lidar_ingest_monitor_3d.cpp
 new file mode 100644
-index 00000000..0d7cb209
+index 0000000..0d7cb20
 --- /dev/null
 +++ b/drone_city_nav/src/lidar_ingest_monitor_3d.cpp
 @@ -0,0 +1,89 @@
@@ -2440,7 +2440,7 @@ index 00000000..0d7cb209
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/mission_goal_capture.cpp b/drone_city_nav/src/mission_goal_capture.cpp
-index ceeef21e..cc149a12 100644
+index ceeef21..cc149a1 100644
 --- a/drone_city_nav/src/mission_goal_capture.cpp
 +++ b/drone_city_nav/src/mission_goal_capture.cpp
 @@ -37,6 +37,11 @@ MissionGoalCaptureLatch::MissionGoalCaptureLatch(const MissionGoalCaptureConfig&
@@ -2473,7 +2473,7 @@ index ceeef21e..cc149a12 100644
      latched_ = true;
 diff --git a/drone_city_nav/src/mppi_offboard_horizon_sample.cpp b/drone_city_nav/src/mppi_offboard_horizon_sample.cpp
 new file mode 100644
-index 00000000..c7cd6cf7
+index 0000000..c7cd6cf
 --- /dev/null
 +++ b/drone_city_nav/src/mppi_offboard_horizon_sample.cpp
 @@ -0,0 +1,44 @@
@@ -2523,7 +2523,7 @@ index 00000000..c7cd6cf7
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/mppi_offboard_horizon_sample.hpp b/drone_city_nav/src/mppi_offboard_horizon_sample.hpp
 new file mode 100644
-index 00000000..e613ea04
+index 0000000..e613ea0
 --- /dev/null
 +++ b/drone_city_nav/src/mppi_offboard_horizon_sample.hpp
 @@ -0,0 +1,32 @@
@@ -2560,7 +2560,7 @@ index 00000000..e613ea04
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/mppi_offboard_node.cpp b/drone_city_nav/src/mppi_offboard_node.cpp
-index 237641e9..70c941a2 100644
+index 237641e..70c941a 100644
 --- a/drone_city_nav/src/mppi_offboard_node.cpp
 +++ b/drone_city_nav/src/mppi_offboard_node.cpp
 @@ -39,7 +39,9 @@
@@ -2726,7 +2726,7 @@ index 237641e9..70c941a2 100644
    rclcpp::TimerBase::SharedPtr timer_;
  };
 diff --git a/drone_city_nav/src/mppi_offboard_node_names.hpp b/drone_city_nav/src/mppi_offboard_node_names.hpp
-index f66487ce..9d12c10d 100644
+index f66487c..9d12c10 100644
 --- a/drone_city_nav/src/mppi_offboard_node_names.hpp
 +++ b/drone_city_nav/src/mppi_offboard_node_names.hpp
 @@ -12,11 +12,6 @@
@@ -2743,7 +2743,7 @@ index f66487ce..9d12c10d 100644
  droneFollowTransform(const std_msgs::msg::Header& header,
 diff --git a/drone_city_nav/src/mppi_offboard_vertical_safety.cpp b/drone_city_nav/src/mppi_offboard_vertical_safety.cpp
 new file mode 100644
-index 00000000..370eb76a
+index 0000000..370eb76
 --- /dev/null
 +++ b/drone_city_nav/src/mppi_offboard_vertical_safety.cpp
 @@ -0,0 +1,515 @@
@@ -3264,7 +3264,7 @@ index 00000000..370eb76a
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/mppi_offboard_vertical_safety.hpp b/drone_city_nav/src/mppi_offboard_vertical_safety.hpp
 new file mode 100644
-index 00000000..50e60a6b
+index 0000000..50e60a6
 --- /dev/null
 +++ b/drone_city_nav/src/mppi_offboard_vertical_safety.hpp
 @@ -0,0 +1,137 @@
@@ -3406,7 +3406,7 @@ index 00000000..50e60a6b
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/mppi_speed_policy.cpp b/drone_city_nav/src/mppi_speed_policy.cpp
-index 1c7149a4..f047b510 100644
+index 1c7149a..f047b51 100644
 --- a/drone_city_nav/src/mppi_speed_policy.cpp
 +++ b/drone_city_nav/src/mppi_speed_policy.cpp
 @@ -185,7 +185,10 @@ void validateConfig(const MppiSpeedPolicyConfig& config) {
@@ -3545,7 +3545,7 @@ index 1c7149a4..f047b510 100644
    return "unknown";
  }
 diff --git a/drone_city_nav/src/obstacle_memory_3d_node.cpp b/drone_city_nav/src/obstacle_memory_3d_node.cpp
-index 9d80ae8a..2ad7b1b3 100644
+index 9d80ae8..2ad7b1b 100644
 --- a/drone_city_nav/src/obstacle_memory_3d_node.cpp
 +++ b/drone_city_nav/src/obstacle_memory_3d_node.cpp
 @@ -6,6 +6,7 @@
@@ -3596,7 +3596,7 @@ index 9d80ae8a..2ad7b1b3 100644
    // scan, reported with the alignment diagnostic.
    TransportLatencySamples cloud_delivery_ms_;
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_internal.hpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_internal.hpp
-index cff49c6c..a1187551 100644
+index cff49c6..a118755 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_internal.hpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_internal.hpp
 @@ -456,6 +456,15 @@ struct PathClearanceCenteringContext3D {
@@ -3736,7 +3736,7 @@ index cff49c6c..a1187551 100644
    DStarLiteSession3D dstar_session_;
    FeasiblePathSearch3D feasibility_search_;
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice.cpp
-index 084195d3..497b0b04 100644
+index 084195d..497b0b0 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice.cpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice.cpp
 @@ -732,7 +732,8 @@ PlannerLattice3D::heuristic(const PersistentPlannerNode3D first,
@@ -3750,7 +3750,7 @@ index 084195d3..497b0b04 100644
    }
    placeNode(first);
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_departure.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_departure.cpp
-index e5624177..ea45a23e 100644
+index e562417..ea45a23 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_departure.cpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_departure.cpp
 @@ -59,7 +59,7 @@ PlannerLattice3D::admissibleAnchors(const Point3& point, const bool start_anchor
@@ -3809,7 +3809,7 @@ index e5624177..ea45a23e 100644
      result.anchor = anchors[skipped_connections % anchors.size()];
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_floor.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_floor.cpp
 new file mode 100644
-index 00000000..3d338882
+index 0000000..3d33888
 --- /dev/null
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_floor.cpp
 @@ -0,0 +1,102 @@
@@ -3916,7 +3916,7 @@ index 00000000..3d338882
 +
 +} // namespace drone_city_nav::detail
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_internal.hpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_internal.hpp
-index 8c01b61f..5d9799e9 100644
+index 8c01b61..5d9799e 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_internal.hpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_lattice_internal.hpp
 @@ -311,6 +311,8 @@ public:
@@ -3976,7 +3976,7 @@ index 8c01b61f..5d9799e9 100644
    // out, which the raw grid counts; see fieldClearance.
    std::shared_ptr<const KnownObstacleDistance3D> clearance_field_;
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_path_postprocessor.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_path_postprocessor.cpp
-index 05efa4da..cb4b094d 100644
+index 05efa4d..cb4b094 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_path_postprocessor.cpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_path_postprocessor.cpp
 @@ -3,6 +3,8 @@
@@ -4435,7 +4435,7 @@ index 05efa4da..cb4b094d 100644
            gradient.x * gradient.x + gradient.y * gradient.y + gradient.z * gradient.z);
        if (!(gradient_length > 1.0e-9)) {
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_search.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_search.cpp
-index eab1361a..7a7eda30 100644
+index eab1361..7a7eda3 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_search.cpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_search.cpp
 @@ -774,6 +774,10 @@ std::vector<Point3> PersistentDStarLitePlanner3DImpl::refinePublishedPath(
@@ -4557,7 +4557,7 @@ index eab1361a..7a7eda30 100644
    }
    const FlightPathTimeProfile3D profile = pathTimeProfile(path, initial_velocity);
 diff --git a/drone_city_nav/src/persistent_dstar_lite_planner_3d_update.cpp b/drone_city_nav/src/persistent_dstar_lite_planner_3d_update.cpp
-index b4397dc4..c796f5a6 100644
+index b4397dc..c796f5a 100644
 --- a/drone_city_nav/src/persistent_dstar_lite_planner_3d_update.cpp
 +++ b/drone_city_nav/src/persistent_dstar_lite_planner_3d_update.cpp
 @@ -185,6 +185,7 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
@@ -4637,7 +4637,7 @@ index b4397dc4..c796f5a6 100644
  }
  
 diff --git a/drone_city_nav/src/route_application/production_mppi_node_types.hpp b/drone_city_nav/src/route_application/production_mppi_node_types.hpp
-index 7afe9ffb..2e38b814 100644
+index 7afe9ff..2e38b81 100644
 --- a/drone_city_nav/src/route_application/production_mppi_node_types.hpp
 +++ b/drone_city_nav/src/route_application/production_mppi_node_types.hpp
 @@ -1,6 +1,7 @@
@@ -4748,7 +4748,7 @@ index 7afe9ffb..2e38b814 100644
  }
  
 diff --git a/drone_city_nav/src/route_application/route_activation_coordinator_3d.hpp b/drone_city_nav/src/route_application/route_activation_coordinator_3d.hpp
-index 85d13dd7..ac946b6d 100644
+index 85d13dd..ac946b6 100644
 --- a/drone_city_nav/src/route_application/route_activation_coordinator_3d.hpp
 +++ b/drone_city_nav/src/route_application/route_activation_coordinator_3d.hpp
 @@ -6,6 +6,7 @@
@@ -4769,7 +4769,7 @@ index 85d13dd7..ac946b6d 100644
  
  // One immutable preparation transaction. Every identity and resource used by
 diff --git a/drone_city_nav/src/route_application/route_activation_preparation_3d.cpp b/drone_city_nav/src/route_application/route_activation_preparation_3d.cpp
-index 9df32889..55f60ac1 100644
+index 9df3288..55f60ac 100644
 --- a/drone_city_nav/src/route_application/route_activation_preparation_3d.cpp
 +++ b/drone_city_nav/src/route_application/route_activation_preparation_3d.cpp
 @@ -4,6 +4,7 @@
@@ -4878,7 +4878,7 @@ index 9df32889..55f60ac1 100644
  }
  
 diff --git a/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.cpp b/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.cpp
-index 38fd9a7a..ef38c83d 100644
+index 38fd9a7..ef38c83 100644
 --- a/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.cpp
 +++ b/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.cpp
 @@ -85,6 +85,7 @@ summarizeCandidate(const std::optional<RouteSearchCandidate3D>& candidate) noexc
@@ -4890,7 +4890,7 @@ index 38fd9a7a..ef38c83d 100644
    };
  }
 diff --git a/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.hpp b/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.hpp
-index d27cceb1..03aea0de 100644
+index d27cceb..03aea0d 100644
 --- a/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.hpp
 +++ b/drone_city_nav/src/route_application/route_lifecycle_coordinator_3d.hpp
 @@ -71,6 +71,7 @@ struct RouteLifecycleCandidateSummary3D {
@@ -4902,7 +4902,7 @@ index d27cceb1..03aea0de 100644
  };
  
 diff --git a/drone_city_nav/src/route_execution_contract_3d.cpp b/drone_city_nav/src/route_execution_contract_3d.cpp
-index 80c19667..07e1fa54 100644
+index 80c1966..07e1fa5 100644
 --- a/drone_city_nav/src/route_execution_contract_3d.cpp
 +++ b/drone_city_nav/src/route_execution_contract_3d.cpp
 @@ -25,10 +25,14 @@ std::optional<float> routeCrossTrackTolerance3D(const bool enabled) noexcept {
@@ -4924,7 +4924,7 @@ index 80c19667..07e1fa54 100644
    return RouteEndpointSemantics3D::kContinuation;
  }
 diff --git a/drone_city_nav/src/route_lifecycle_3d.cpp b/drone_city_nav/src/route_lifecycle_3d.cpp
-index 5bd95b91..5007268a 100644
+index 5bd95b9..5007268 100644
 --- a/drone_city_nav/src/route_lifecycle_3d.cpp
 +++ b/drone_city_nav/src/route_lifecycle_3d.cpp
 @@ -235,6 +235,18 @@ RouteProposalReplacementAssessment3D assessRouteProposalReplacement3D(
@@ -4948,7 +4948,7 @@ index 5bd95b91..5007268a 100644
      // A safety replan changes executable geometry, not mission ownership.
 diff --git a/drone_city_nav/src/route_target_state_3d.cpp b/drone_city_nav/src/route_target_state_3d.cpp
 new file mode 100644
-index 00000000..2e212f63
+index 0000000..2e212f6
 --- /dev/null
 +++ b/drone_city_nav/src/route_target_state_3d.cpp
 @@ -0,0 +1,127 @@
@@ -5080,7 +5080,7 @@ index 00000000..2e212f63
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/route_time_parameterization.cpp b/drone_city_nav/src/route_time_parameterization.cpp
-index f7352f60..219e8805 100644
+index f7352f6..219e880 100644
 --- a/drone_city_nav/src/route_time_parameterization.cpp
 +++ b/drone_city_nav/src/route_time_parameterization.cpp
 @@ -60,7 +60,8 @@ RouteTimeParameterization3D parameterizeRouteTime3D(
@@ -5112,7 +5112,7 @@ index f7352f60..219e8805 100644
          route[index].transition == RouteKinematicTransition3D::kStopAndTurn ? 1U : 0U);
    }
 diff --git a/drone_city_nav/src/runtime/planning_cycle_coordinator_3d.cpp b/drone_city_nav/src/runtime/planning_cycle_coordinator_3d.cpp
-index 9e193b04..3abd89c5 100644
+index 9e193b0..3abd89c 100644
 --- a/drone_city_nav/src/runtime/planning_cycle_coordinator_3d.cpp
 +++ b/drone_city_nav/src/runtime/planning_cycle_coordinator_3d.cpp
 @@ -8,6 +8,7 @@
@@ -5145,7 +5145,7 @@ index 9e193b04..3abd89c5 100644
    // of its beams that observed anything and the frame's age.
    if (request.latest_sensor_evidence != nullptr &&
 diff --git a/drone_city_nav/src/runtime/production_mppi_config.hpp b/drone_city_nav/src/runtime/production_mppi_config.hpp
-index e6b06558..9364ab0d 100644
+index e6b0655..9364ab0 100644
 --- a/drone_city_nav/src/runtime/production_mppi_config.hpp
 +++ b/drone_city_nav/src/runtime/production_mppi_config.hpp
 @@ -19,6 +19,7 @@
@@ -5167,7 +5167,7 @@ index e6b06558..9364ab0d 100644
      double static_tracking_esdf_refresh_margin_m{15.0};
      ProductionNavigationOptionalConstraints optional_constraints{};
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_config_ros.cpp b/drone_city_nav/src/runtime/ros/production_mppi_config_ros.cpp
-index e102950b..a2cfe2eb 100644
+index e102950..a2cfe2e 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_config_ros.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_config_ros.cpp
 @@ -4,6 +4,7 @@
@@ -5275,7 +5275,7 @@ index e102950b..a2cfe2eb 100644
  
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_config_ros.hpp b/drone_city_nav/src/runtime/ros/production_mppi_config_ros.hpp
-index 0ad2cdf1..d5b272db 100644
+index 0ad2cdf..d5b272d 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_config_ros.hpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_config_ros.hpp
 @@ -10,4 +10,8 @@ namespace drone_city_nav {
@@ -5289,7 +5289,7 @@ index 0ad2cdf1..d5b272db 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_config_ros_target.cpp b/drone_city_nav/src/runtime/ros/production_mppi_config_ros_target.cpp
 new file mode 100644
-index 00000000..ede91487
+index 0000000..ede9148
 --- /dev/null
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_config_ros_target.cpp
 @@ -0,0 +1,36 @@
@@ -5330,7 +5330,7 @@ index 00000000..ede91487
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node.hpp b/drone_city_nav/src/runtime/ros/production_mppi_node.hpp
-index 415f14a3..fe9426ad 100644
+index 415f14a..fe9426a 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node.hpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node.hpp
 @@ -52,12 +52,14 @@
@@ -5415,7 +5415,7 @@ index 415f14a3..fe9426ad 100644
  
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_diagnostics.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_diagnostics.cpp
-index 4324ef3e..805f3151 100644
+index 4324ef3..805f315 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_diagnostics.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_diagnostics.cpp
 @@ -863,7 +863,9 @@ void ProductionMppiNode::processDiagnostics(
@@ -5430,7 +5430,7 @@ index 4324ef3e..805f3151 100644
            << finiteOrNegative(speed_policy.unfaced_observed_range_m)
            << ",\"sensor_measured_range_m\":"
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_esdf.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_esdf.cpp
-index 88e4fd08..fe2740cc 100644
+index 88e4fd0..fe2740c 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_esdf.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_esdf.cpp
 @@ -24,6 +24,7 @@ namespace {
@@ -5450,7 +5450,7 @@ index 88e4fd08..fe2740cc 100644
  }
  
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_execution.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_execution.cpp
-index db7191af..758a8ee6 100644
+index db7191a..758a8ee 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_execution.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_execution.cpp
 @@ -2,6 +2,7 @@
@@ -5510,7 +5510,7 @@ index db7191af..758a8ee6 100644
      RCLCPP_INFO_THROTTLE(
          get_logger(), *get_clock(), 500,
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_health.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_health.cpp
-index 08a341f2..910b8bf1 100644
+index 08a341f..910b8bf 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_health.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_health.cpp
 @@ -63,7 +63,9 @@ NavigationHealthAssessment ProductionMppiNode::updateNavigationHealth(
@@ -5534,7 +5534,7 @@ index 08a341f2..910b8bf1 100644
    RCLCPP_INFO(get_logger(),
                "NAVIGATION_HEALTH stage=%s mission_ready=%s terminal=%s "
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_inputs.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_inputs.cpp
-index 0b14863b..55b409a5 100644
+index 0b14863..55b409a 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_inputs.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_inputs.cpp
 @@ -1,4 +1,5 @@
@@ -5678,7 +5678,7 @@ index 0b14863b..55b409a5 100644
  
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_interfaces.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_interfaces.cpp
-index ae4a4de8..7b71fe54 100644
+index ae4a4de..7b71fe5 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_interfaces.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_interfaces.cpp
 @@ -210,6 +210,8 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
@@ -5731,7 +5731,7 @@ index ae4a4de8..7b71fe54 100644
    diagnostics_sink_->start();
    route_lifecycle_coordinator_->start();
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_planning_tick.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_planning_tick.cpp
-index 0718ab01..47fbd5da 100644
+index 0718ab0..47fbd5d 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_planning_tick.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_planning_tick.cpp
 @@ -475,6 +475,12 @@ void ProductionMppiNode::planningTick() {
@@ -5748,7 +5748,7 @@ index 0718ab01..47fbd5da 100644
      // The block the replan snapshot stitches short of: the nearer of the
      // persistent raw and the latest sensor blocks on the resident route.
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_route_planning.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_route_planning.cpp
-index 5b04a71c..6bd9ca02 100644
+index 5b04a71..6bd9ca0 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_route_planning.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_route_planning.cpp
 @@ -218,6 +218,35 @@ void ProductionMppiNode::processRouteSearch3D(RouteLifecycleUpdate3D update) {
@@ -5788,7 +5788,7 @@ index 5b04a71c..6bd9ca02 100644
  
    if (update.status == RouteLifecycleAdvanceStatus3D::kContinuationQueued) {
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_runtime.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_runtime.cpp
-index c5e6d2b8..11d9be09 100644
+index c5e6d2b..11d9be0 100644
 --- a/drone_city_nav/src/runtime/ros/production_mppi_node_runtime.cpp
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_runtime.cpp
 @@ -152,7 +152,13 @@ ProductionMppiNode::compareWithPrevious(const mppi::MppiTickResult& result) cons
@@ -5808,7 +5808,7 @@ index c5e6d2b8..11d9be09 100644
  ProductionMppiNode::~ProductionMppiNode() {
 diff --git a/drone_city_nav/src/runtime/ros/production_mppi_node_vertical_safety.cpp b/drone_city_nav/src/runtime/ros/production_mppi_node_vertical_safety.cpp
 new file mode 100644
-index 00000000..baabc26b
+index 0000000..baabc26
 --- /dev/null
 +++ b/drone_city_nav/src/runtime/ros/production_mppi_node_vertical_safety.cpp
 @@ -0,0 +1,129 @@
@@ -5943,7 +5943,7 @@ index 00000000..baabc26b
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/setpoint_source_3d.cpp b/drone_city_nav/src/setpoint_source_3d.cpp
 new file mode 100644
-index 00000000..3b968378
+index 0000000..3b96837
 --- /dev/null
 +++ b/drone_city_nav/src/setpoint_source_3d.cpp
 @@ -0,0 +1,86 @@
@@ -6034,7 +6034,7 @@ index 00000000..3b968378
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/static_route_extension.cpp b/drone_city_nav/src/static_route_extension.cpp
-index 1bf3f48d..b898869a 100644
+index 1bf3f48..b898869 100644
 --- a/drone_city_nav/src/static_route_extension.cpp
 +++ b/drone_city_nav/src/static_route_extension.cpp
 @@ -457,6 +457,25 @@ CertifiedRouteReserveAssessment3D assessCertifiedRouteReserve3D(
@@ -6074,7 +6074,7 @@ index 1bf3f48d..b898869a 100644
  }
 diff --git a/drone_city_nav/src/terrain_estimate_3d.cpp b/drone_city_nav/src/terrain_estimate_3d.cpp
 new file mode 100644
-index 00000000..133694b4
+index 0000000..133694b
 --- /dev/null
 +++ b/drone_city_nav/src/terrain_estimate_3d.cpp
 @@ -0,0 +1,221 @@
@@ -6300,7 +6300,7 @@ index 00000000..133694b4
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/trajectory_compiler_3d.cpp b/drone_city_nav/src/trajectory_compiler_3d.cpp
-index e02b1dae..1ed24d00 100644
+index e02b1da..1ed24d0 100644
 --- a/drone_city_nav/src/trajectory_compiler_3d.cpp
 +++ b/drone_city_nav/src/trajectory_compiler_3d.cpp
 @@ -120,7 +120,8 @@ TrajectoryCompiler3D::compile(TrajectoryCompilerInput3D input) {
@@ -6315,7 +6315,7 @@ index e02b1dae..1ed24d00 100644
      result.validation = {Failure::kInvalidTimeProfile, 0U};
 diff --git a/drone_city_nav/src/vertical_descent_limit_3d.cpp b/drone_city_nav/src/vertical_descent_limit_3d.cpp
 new file mode 100644
-index 00000000..7de8671d
+index 0000000..7de8671
 --- /dev/null
 +++ b/drone_city_nav/src/vertical_descent_limit_3d.cpp
 @@ -0,0 +1,281 @@
@@ -6602,7 +6602,7 @@ index 00000000..7de8671d
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/vertical_floor_guard_3d.cpp b/drone_city_nav/src/vertical_floor_guard_3d.cpp
 new file mode 100644
-index 00000000..2b3260ed
+index 0000000..2b3260e
 --- /dev/null
 +++ b/drone_city_nav/src/vertical_floor_guard_3d.cpp
 @@ -0,0 +1,142 @@
@@ -6749,7 +6749,7 @@ index 00000000..2b3260ed
 +
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/src/world/static_world_builder_3d.hpp b/drone_city_nav/src/world/static_world_builder_3d.hpp
-index 1ad0a700..356015dd 100644
+index 1ad0a70..356015d 100644
 --- a/drone_city_nav/src/world/static_world_builder_3d.hpp
 +++ b/drone_city_nav/src/world/static_world_builder_3d.hpp
 @@ -2,6 +2,7 @@
@@ -6770,7 +6770,7 @@ index 1ad0a700..356015dd 100644
  struct StaticWorldBuildRequest3D {
 diff --git a/drone_city_nav/tests/continuous_objective_3d_test.cpp b/drone_city_nav/tests/continuous_objective_3d_test.cpp
 new file mode 100644
-index 00000000..8f341a50
+index 0000000..8f341a5
 --- /dev/null
 +++ b/drone_city_nav/tests/continuous_objective_3d_test.cpp
 @@ -0,0 +1,162 @@
@@ -6937,7 +6937,7 @@ index 00000000..8f341a50
 +} // namespace
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/finite_execution_path_test.cpp b/drone_city_nav/tests/finite_execution_path_test.cpp
-index a9897612..741c7ea7 100644
+index a989761..741c7ea 100644
 --- a/drone_city_nav/tests/finite_execution_path_test.cpp
 +++ b/drone_city_nav/tests/finite_execution_path_test.cpp
 @@ -1,5 +1,6 @@
@@ -6988,7 +6988,7 @@ index a9897612..741c7ea7 100644
  } // namespace drone_city_nav::mppi
 diff --git a/drone_city_nav/tests/hold_at_speed_brake_3d_test.cpp b/drone_city_nav/tests/hold_at_speed_brake_3d_test.cpp
 new file mode 100644
-index 00000000..498574e7
+index 0000000..498574e
 --- /dev/null
 +++ b/drone_city_nav/tests/hold_at_speed_brake_3d_test.cpp
 @@ -0,0 +1,242 @@
@@ -7236,7 +7236,7 @@ index 00000000..498574e7
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/horizontal_setpoint_limit_3d_test.cpp b/drone_city_nav/tests/horizontal_setpoint_limit_3d_test.cpp
 new file mode 100644
-index 00000000..a2bc6416
+index 0000000..a2bc641
 --- /dev/null
 +++ b/drone_city_nav/tests/horizontal_setpoint_limit_3d_test.cpp
 @@ -0,0 +1,416 @@
@@ -7658,7 +7658,7 @@ index 00000000..a2bc6416
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/lidar_ingest_monitor_3d_test.cpp b/drone_city_nav/tests/lidar_ingest_monitor_3d_test.cpp
 new file mode 100644
-index 00000000..7b85348d
+index 0000000..7b85348
 --- /dev/null
 +++ b/drone_city_nav/tests/lidar_ingest_monitor_3d_test.cpp
 @@ -0,0 +1,89 @@
@@ -7752,7 +7752,7 @@ index 00000000..7b85348d
 +} // namespace
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/map_to_sdf_transform_test.cpp b/drone_city_nav/tests/map_to_sdf_transform_test.cpp
-index d1c5effd..a1571e9c 100644
+index d1c5eff..a1571e9 100644
 --- a/drone_city_nav/tests/map_to_sdf_transform_test.cpp
 +++ b/drone_city_nav/tests/map_to_sdf_transform_test.cpp
 @@ -3,6 +3,7 @@
@@ -7799,7 +7799,7 @@ index d1c5effd..a1571e9c 100644
  } // namespace
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/mission_goal_capture_test.cpp b/drone_city_nav/tests/mission_goal_capture_test.cpp
-index 6ecaa5c1..f906b93f 100644
+index 6ecaa5c..f906b93 100644
 --- a/drone_city_nav/tests/mission_goal_capture_test.cpp
 +++ b/drone_city_nav/tests/mission_goal_capture_test.cpp
 @@ -2,6 +2,9 @@
@@ -7897,7 +7897,7 @@ index 6ecaa5c1..f906b93f 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/navigation_objective_target_state_msg_test.cpp b/drone_city_nav/tests/navigation_objective_target_state_msg_test.cpp
 new file mode 100644
-index 00000000..14f78377
+index 0000000..14f7837
 --- /dev/null
 +++ b/drone_city_nav/tests/navigation_objective_target_state_msg_test.cpp
 @@ -0,0 +1,20 @@
@@ -7922,7 +7922,7 @@ index 00000000..14f78377
 +} // namespace
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_centering_test.cpp b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_centering_test.cpp
-index 9d624975..21e1b5be 100644
+index 9d62497..21e1b5b 100644
 --- a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_centering_test.cpp
 +++ b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_centering_test.cpp
 @@ -2,10 +2,14 @@
@@ -8427,7 +8427,7 @@ index 9d624975..21e1b5be 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_leveling_test.cpp b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_leveling_test.cpp
 new file mode 100644
-index 00000000..fa037314
+index 0000000..fa03731
 --- /dev/null
 +++ b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_leveling_test.cpp
 @@ -0,0 +1,242 @@
@@ -8674,7 +8674,7 @@ index 00000000..fa037314
 +} // namespace
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_refinement_test.cpp b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_refinement_test.cpp
-index 3fc71108..14f6d3be 100644
+index 3fc7110..14f6d3b 100644
 --- a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_refinement_test.cpp
 +++ b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_refinement_test.cpp
 @@ -898,4 +898,83 @@ TEST(PersistentDStarLitePlanner3DTest,
@@ -8763,7 +8763,7 @@ index 3fc71108..14f6d3be 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/persistent_dstar_lite_planner_3d_vertical_floor_test.cpp b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_vertical_floor_test.cpp
 new file mode 100644
-index 00000000..e19f57be
+index 0000000..e19f57b
 --- /dev/null
 +++ b/drone_city_nav/tests/persistent_dstar_lite_planner_3d_vertical_floor_test.cpp
 @@ -0,0 +1,371 @@
@@ -9139,7 +9139,7 @@ index 00000000..e19f57be
 +} // namespace
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/route_activation_coordinator_3d_test.cpp b/drone_city_nav/tests/route_activation_coordinator_3d_test.cpp
-index 647cb9b7..44e2b851 100644
+index 647cb9b..44e2b85 100644
 --- a/drone_city_nav/tests/route_activation_coordinator_3d_test.cpp
 +++ b/drone_city_nav/tests/route_activation_coordinator_3d_test.cpp
 @@ -1,5 +1,8 @@
@@ -9619,7 +9619,7 @@ index 647cb9b7..44e2b851 100644
  } // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/setpoint_source_3d_test.cpp b/drone_city_nav/tests/setpoint_source_3d_test.cpp
 new file mode 100644
-index 00000000..c075339f
+index 0000000..c075339
 --- /dev/null
 +++ b/drone_city_nav/tests/setpoint_source_3d_test.cpp
 @@ -0,0 +1,75 @@
@@ -9700,7 +9700,7 @@ index 00000000..c075339f
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/target_state_follow_3d_test.cpp b/drone_city_nav/tests/target_state_follow_3d_test.cpp
 new file mode 100644
-index 00000000..483458b5
+index 0000000..483458b
 --- /dev/null
 +++ b/drone_city_nav/tests/target_state_follow_3d_test.cpp
 @@ -0,0 +1,415 @@
@@ -10121,7 +10121,7 @@ index 00000000..483458b5
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/terrain_knowledge_3d_test.cpp b/drone_city_nav/tests/terrain_knowledge_3d_test.cpp
 new file mode 100644
-index 00000000..3fd71fb8
+index 0000000..3fd71fb
 --- /dev/null
 +++ b/drone_city_nav/tests/terrain_knowledge_3d_test.cpp
 @@ -0,0 +1,165 @@
@@ -10292,7 +10292,7 @@ index 00000000..3fd71fb8
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/vertical_descent_profile_3d_test.cpp b/drone_city_nav/tests/vertical_descent_profile_3d_test.cpp
 new file mode 100644
-index 00000000..8236f601
+index 0000000..8236f60
 --- /dev/null
 +++ b/drone_city_nav/tests/vertical_descent_profile_3d_test.cpp
 @@ -0,0 +1,382 @@
@@ -10680,7 +10680,7 @@ index 00000000..8236f601
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/vertical_safety_3d_test.cpp b/drone_city_nav/tests/vertical_safety_3d_test.cpp
 new file mode 100644
-index 00000000..4e01ba38
+index 0000000..4e01ba3
 --- /dev/null
 +++ b/drone_city_nav/tests/vertical_safety_3d_test.cpp
 @@ -0,0 +1,770 @@
@@ -11456,7 +11456,7 @@ index 00000000..4e01ba38
 +} // namespace drone_city_nav
 diff --git a/drone_city_nav/tests/vertical_sink_below_stop_3d_test.cpp b/drone_city_nav/tests/vertical_sink_below_stop_3d_test.cpp
 new file mode 100644
-index 00000000..5b32d6b1
+index 0000000..5b32d6b
 --- /dev/null
 +++ b/drone_city_nav/tests/vertical_sink_below_stop_3d_test.cpp
 @@ -0,0 +1,267 @@
@@ -11727,9 +11727,22 @@ index 00000000..5b32d6b1
 +
 +} // namespace
 +} // namespace drone_city_nav
+diff --git a/scripts/container_run.sh b/scripts/container_run.sh
+index 2ce190e..69eb6ee 100755
+--- a/scripts/container_run.sh
++++ b/scripts/container_run.sh
+@@ -52,6 +52,8 @@ if [[ -n "${DISPLAY:-}" && -s "${host_xauthority}" ]]; then
+ fi
+ 
+ optional_env_vars=(
++  GZ_PARTITION
++  GZ_IP
+   ALLOW_MISSION_FAILURE
+   CITY_NAV_PARAMS_FILE
+   COOPERATIVE_DESIRED_MINIMUM_SEPARATION_M
 diff --git a/scripts/tests/test_offboard_setpoint_boundary.py b/scripts/tests/test_offboard_setpoint_boundary.py
 new file mode 100644
-index 00000000..1c7d7587
+index 0000000..1c7d758
 --- /dev/null
 +++ b/scripts/tests/test_offboard_setpoint_boundary.py
 @@ -0,0 +1,93 @@
@@ -11827,7 +11840,7 @@ index 00000000..1c7d7587
 +if __name__ == "__main__":
 +    unittest.main()
 diff --git a/scripts/tests/test_sensor_profile.py b/scripts/tests/test_sensor_profile.py
-index 0010b4b6..c4487831 100644
+index 0010b4b..c448783 100644
 --- a/scripts/tests/test_sensor_profile.py
 +++ b/scripts/tests/test_sensor_profile.py
 @@ -40,6 +40,14 @@ class SensorProfileTest(unittest.TestCase):

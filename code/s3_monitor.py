@@ -362,8 +362,11 @@ def live(sdf, truth, relay_p, follow_p, arm_p, stop_p, container, mode):
             pass
         if alive_seen and now - last_relay_check >= 5.0:  # the relay starts after the tracker
             last_relay_check = now
-            r = subprocess.run(["docker", "exec", container, "pgrep", "-f", "vla_relay.py"],
-                               capture_output=True, text=True)
+            if container == "self":
+                r = subprocess.run(["pgrep", "-f", "tools/vla_relay.py"], capture_output=True, text=True)
+            else:
+                r = subprocess.run(["docker", "exec", container, "pgrep", "-f", "vla_relay.py"],
+                                   capture_output=True, text=True)
             if r.returncode != 0:
                 abort("relay", "relay process not running")
         if not st["armed"] and arm_p.exists():

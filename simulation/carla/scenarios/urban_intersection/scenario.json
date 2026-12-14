@@ -1,0 +1,26 @@
+{
+  "scenario_id": "urban_intersection_v0",
+  "simulator": "CARLA",
+  "simulator_version": "0.9.15",
+  "map": "Town03",
+  "map_source": "CARLA 0.9.15 packaged built-in map",
+  "seed": 42,
+  "traffic": {
+    "vehicles": 20,
+    "pedestrians": 12,
+    "vehicle_controller": "CARLA Traffic Manager",
+    "pedestrian_controller": "CARLA Walker AI Controller"
+  },
+  "target": {
+    "kind": "pedestrian",
+    "route": "not yet assigned; next implementation step"
+  },
+  "drone": {
+    "model": "not yet implemented",
+    "sensor_rig": "not yet implemented"
+  },
+  "sensors": [],
+  "recording_dir": "../../recordings/urban_intersection_v0"
+}
+
+

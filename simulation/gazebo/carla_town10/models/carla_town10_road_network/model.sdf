@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<sdf version="1.6"><model name="carla_town10_road_network"><static>true</static><link name="roads">
+<collision name="road_collision"><geometry><mesh><uri>meshes/Town10HD_Opt_roads.obj</uri></mesh></geometry></collision>
+<visual name="road_visual"><geometry><mesh><uri>meshes/Town10HD_Opt_roads.obj</uri></mesh></geometry>
+<material><ambient>0.24 0.24 0.24 1</ambient><diffuse>0.30 0.30 0.30 1</diffuse></material></visual>
+</link></model></sdf>

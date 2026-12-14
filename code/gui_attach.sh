@@ -19,22 +19,30 @@
 set -uo pipefail
 S="$1"
 REPO=${VLA_NAV:?source setup/env.sh first}
+source "${VLA_ROOT:?source setup/env.sh first}/code/sim_container.sh"
 WORLD=vla_follow_lit_01
 TARGET=x500_lidar_3d_0
 PATTERN=vla_follow
 if [[ "${GUI_WORLD:-test}" == urban ]]; then WORLD=urban_circuit_practice_01; PATTERN=urban_circuit_practice_01; fi
 log() { echo "$(date +%s.%N | cut -c1-14) $*" >> "$S/gui.log"; }
 pid=""
+c=""
 for _ in $(seq 1 240); do
-  pid=$(pgrep -f "gz sim .*-s .*${PATTERN}" | head -1)
-  [[ -n "$pid" ]] && break
+  # The Gazebo server lives inside the Docker simulation container. A WSL-side
+  # pgrep cannot see its PID, so resolve the server in the container instead.
+  c=$(sim_container 2>/dev/null || true)
+  if [[ -n "$c" ]]; then
+    pid=$(docker exec "$c" pgrep -f "gz sim .*-s .*${PATTERN}" 2>/dev/null | head -1 || true)
+    [[ -n "$pid" ]] && break
+  fi
   sleep 0.5
 done
-if [[ -z "$pid" ]]; then log "GUI_ATTACH no ${PATTERN} gz server found; not started"; exit 1; fi
-RES=$(tr '\0' '\n' < /proc/"$pid"/environ | sed -n 's/^GZ_SIM_RESOURCE_PATH=//p')
-PART=$(tr '\0' '\n' < /proc/"$pid"/environ | sed -n 's/^GZ_PARTITION=//p')
+if [[ -z "$pid" || -z "$c" ]]; then log "GUI_ATTACH no ${PATTERN} gz server found in simulation container; not started"; exit 1; fi
+ENV_TEXT=$(docker exec "$c" bash -c "tr '\\0' '\\n' < /proc/$pid/environ") || { log "GUI_ATTACH could not read server environment container=$c pid=$pid"; exit 1; }
+RES=$(sed -n 's/^GZ_SIM_RESOURCE_PATH=//p' <<<"$ENV_TEXT")
+PART=$(sed -n 's/^GZ_PARTITION=//p' <<<"$ENV_TEXT")
 n=$(nproc); CPUS="$((3 * n / 4))-$((n - 1))"
-log "GUI_ATTACH server_pid=$pid partition='${PART:-default}' cpus=$CPUS"
+log "GUI_ATTACH server_container=$c server_pid=$pid partition='${PART:-default}' cpus=$CPUS"
 cd "$REPO" || exit 1
 GUICFG_ARG=""
 if [[ "${GUI_VIEWS:-1}" == 1 ]]; then
@@ -42,7 +50,7 @@ if [[ "${GUI_VIEWS:-1}" == 1 ]]; then
   QPART=${PART:-$(hostname):ubuntu}
   TOPICS=""
   for _ in $(seq 1 30); do
-    TOPICS=$(GZ_PARTITION="$QPART" GZ_IP=127.0.0.1 timeout 10 gz topic -l 2>/dev/null)
+    TOPICS=$(docker exec -e GZ_PARTITION="$QPART" -e GZ_IP=127.0.0.1 "$c" timeout 10 gz topic -l 2>/dev/null)
     grep -q '/sensor/' <<<"$TOPICS" && break
     sleep 2
   done

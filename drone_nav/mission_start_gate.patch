@@ -1,0 +1,46 @@
+diff --git a/drone_city_nav/src/mppi_offboard_node.cpp b/drone_city_nav/src/mppi_offboard_node.cpp
+--- a/drone_city_nav/src/mppi_offboard_node.cpp
++++ b/drone_city_nav/src/mppi_offboard_node.cpp
+@@ -270,8 +270,8 @@
+         declare_parameter<std::string>("mission_start_topic",
+                                        "/drone_city_nav/mission_start"),
+         rclcpp::QoS{1}.reliable().transient_local(),
+         [this](const std_msgs::msg::Bool::SharedPtr start) {
+-          mission_started_ = start->data;
++          mission_started_ = mission_started_ || start->data;
+         });
+     // The position source's poses to the autopilot: quality 0 is dead reckoning.
+     visual_odometry_sub_ = create_subscription<px4_msgs::msg::VehicleOdometry>(
+@@ -692,6 +692,25 @@
+     if (!planner_authorized) {
+       return;
+     }
++    // VLA startup interlock: while the launcher is checking perception, tracking,
++    // and ROS inputs, do not enter Offboard or arm. The launch signal is one-way.
++    if (require_mission_start_signal_ && !mission_started_) {
++      if (!mission_start_gate_waiting_logged_) {
++        RCLCPP_INFO(get_logger(), "MISSION_START_GATE waiting_for_signal");
++        mission_start_gate_waiting_logged_ = true;
++      }
++      if (vehicle_status_.armed) {
++        publishCommand(
++            px4_msgs::msg::VehicleCommand::VEHICLE_CMD_COMPONENT_ARM_DISARM,
++            0.0F);
++        last_command_time_ = current;
++      }
++      return;
++    }
++    if (mission_start_gate_waiting_logged_) {
++      RCLCPP_INFO(get_logger(), "MISSION_START_GATE released signal_received=true");
++      mission_start_gate_waiting_logged_ = false;
++    }
+     if (auto_offboard_ && !vehicle_status_.external_control) {
+       publishCommand(px4_msgs::msg::VehicleCommand::VEHICLE_CMD_DO_SET_MODE, 1.0F,
+                      6.0F);
+@@ -969,5 +988,6 @@
+   bool destruction_disarm_confirmed_logged_{false};
+   bool require_mission_start_signal_{false};
+   bool require_planner_health_{true};
++  bool mission_start_gate_waiting_logged_{false};
+   bool mission_started_{false};
+   bool planner_healthy_{false};

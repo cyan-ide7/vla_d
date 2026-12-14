@@ -23,7 +23,7 @@ NAV=${NAV:-lidar}; GAZE=${GAZE:-0}; SCRIPT=${SCRIPT:-gaze}
 WORLD_SDF=${WORLD_SDF:-vla_follow_lit_01.sdf}; TRUTH=${TRUTH:-targets_truth.json}
 # S5 (2026-11-12): SCENARIO (mission file under test_worlds/vla_follow), TRACK_CLASSES (first = the
 # commanded class), RELAY_MODE (live | shadow), MONITOR_TARGET (truth actor for the wrong-target rule).
-SCENARIO=${SCENARIO:-vla_follow_lit_01_s2_scenario.json}; TRACK_CLASSES=${TRACK_CLASSES:-pedestrian,car}
+SCENARIO=${SCENARIO:-vla_follow_lit_01_s5shadow_scenario.json}; TRACK_CLASSES=${TRACK_CLASSES:-pedestrian,car}
 RELAY_MODE=${RELAY_MODE:-live}; export MONITOR_TARGET=${MONITOR_TARGET:-target_person_s3}
 export WRONG_TARGET_M=${WRONG_TARGET_M:-8.0}; DIRECTOR_ARGS=${DIRECTOR_ARGS:-}
 # the relay names its log after its mode (relay_live.jsonl / relay_shadow.jsonl)
@@ -38,9 +38,17 @@ FLIGHT_S=${FLIGHT_S:-480}
 # Python venvs (RUN.md step 3); override with VLA_VENV_DETECTOR / VLA_VENV_BRAIN (setup/env.sh).
 VLA_VENV_DETECTOR="${VLA_VENV_DETECTOR:-$HOME/venvs/vla-detector-cu126}"
 VLA_VENV_BRAIN="${VLA_VENV_BRAIN:-$HOME/venvs/vla-vlm-cu126}"
+VLA_CONTAINER_DETECTOR=/opt/vla-detector-cu126
+VLA_CONTAINER_BRAIN=/opt/vla-vlm-cu126
 for v in "$VLA_VENV_DETECTOR" "$VLA_VENV_BRAIN"; do
   [ -x "$v/bin/python" ] || { echo "VENV_MISSING: no python at $v/bin/python (set VLA_VENV_DETECTOR / VLA_VENV_BRAIN; RUN.md step 3)"; exit 7; }
 done
+case "$VLA_WEIGHTS" in
+  "$VLA_ROOT"/*) VLA_WEIGHTS_CONTAINER="/vla/${VLA_WEIGHTS#"$VLA_ROOT"/}" ;;
+  "$VLA_DATA"/*) VLA_WEIGHTS_CONTAINER="/vla_data/${VLA_WEIGHTS#"$VLA_DATA"/}" ;;
+  *) echo "WEIGHTS_PATH_UNMOUNTED: set VLA_WEIGHTS under VLA_ROOT or VLA_DATA (current: $VLA_WEIGHTS)"; exit 7 ;;
+esac
+[ -f "$VLA_WEIGHTS" ] || { echo "WEIGHTS_MISSING: $VLA_WEIGHTS"; exit 7; }
 [ -e "$S" ] || [ -e "$D" ] && { echo "label $LABEL already used"; exit 3; }
 # Host gate report (owner's step 0, 2026-11-12): power supplies are logged, not checked (laptop or desktop);
 # governor and core frequencies under a short load are reported. No system setting is changed.
@@ -78,6 +86,13 @@ cleanup() {
   if [ -n "$c" ]; then
     docker exec "$c" pkill -INT -f "ros2 bag record" 2>/dev/null
     docker exec "$c" pkill -INT -f "vla_relay.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "vla_detect_live.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "vlm_brain.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "vla_follow_live.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "vla_host_capture.py record" 2>/dev/null
+    docker exec "$c" pkill -INT -f "vla_viewer.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "s3_monitor.py" 2>/dev/null
+    docker exec "$c" pkill -INT -f "rtf_logger.py" 2>/dev/null
   fi
   sleep 3
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
@@ -155,7 +170,8 @@ overrides = {
                              "target_clearance_horizon_s": "4.0",
                              "target_follow_gain_per_s": "0.5",
                              "target_follow_margin_m": "1.0"},
-    "mppi_offboard_node": {"vertical_floor_enabled": "true",
+    "mppi_offboard_node": {"require_mission_start_signal": "true",
+                           "vertical_floor_enabled": "true",
                            # S12-9 E3 (K34): holds at speed braked in the test world.
                            "vertical_safety_hold_brake_enabled": "true",
                            "vertical_descent_arrest_enabled": "true",
@@ -195,6 +211,22 @@ open(dst, "w").write("\n".join(lines))
 PY
   diff "$REPO/drone_city_nav/config/urban_mvp.yaml" "$T/params/urban_mvp_gaze.yaml" > "$S/params_gaze.diff"
   PARAMS_ENV=(CITY_NAV_PARAMS_FILE=/workspace/$T/params/urban_mvp_gaze.yaml)
+else
+  mkdir -p "$T/params"
+  python3 - "$REPO/drone_city_nav/config/urban_mvp.yaml" "$T/params/urban_mvp_vla.yaml" <<'PY' || exit 3
+import sys
+src, dst = sys.argv[1:3]
+lines = open(src, encoding="utf-8").read().splitlines()
+node = "mppi_offboard_node"
+start = lines.index(node + ":")
+sections = [i for i, line in enumerate(lines) if line and not line.startswith(" ") and line.endswith(":")]
+end = min([i for i in sections if i > start] + [len(lines)])
+hits = [i for i in range(start, end) if lines[i].strip().startswith("require_mission_start_signal:")]
+assert len(hits) == 1, (node, hits)
+lines[hits[0]] = "    require_mission_start_signal: true  # VLA launcher takeoff interlock"
+open(dst, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+PY
+  PARAMS_ENV=(CITY_NAV_PARAMS_FILE=/workspace/$T/params/urban_mvp_vla.yaml)
 fi
 lastrun() { ls -1 log/runs | grep -E '^[0-9]{8}T[0-9]{6}Z' | sort | tail -1; }  # S12: r<n> dirs sort last
 before=$(lastrun)
@@ -207,8 +239,6 @@ env HEADLESS=1 SMOKE_DURATION_S=1500 POINT_TO_POINT_SHUTDOWN_ON_MISSION_RESULT=f
 for i in $(seq 1 120); do Rn=$(lastrun); [ "$Rn" != "$before" ] && break; sleep 1; done
 [ "$(lastrun)" != "$before" ] || abort_flight "no run directory in 120 s: $(tail -2 "$S/sim.log" | tr '\n' ' ')"
 R=$REPO/log/runs/$(lastrun); echo "$R" > "$S/run_dir"; step "RUN_DIR $R"
-(python3 -I "$SCR/code/rtf_logger.py" "$S/gz_stats.csv" 3000 "$D/live/stop" > "$S/rtf_logger.out" 2>&1) & PIDS+=($!)
-step "RTF_LOGGER_STARTED"
 (for i in $(seq 1 120); do [ -f "$R/resources.csv" ] && break; sleep 1; done
  python3 -u "$SCR/code/abort_watchdog_v9.py" "$R" "$S/gz_stats.csv" "$S/host_mem.csv" "$S/phase" "$RLOG" >> "$S/watchdog.log" 2>&1) & PIDS+=($!)
 step "WATCHDOG_V9_STARTED"
@@ -217,6 +247,16 @@ step "WATCHDOG_V9_STARTED"
 if [ "${GUI:-0}" = 1 ]; then
   (bash "$SCR/code/gui_attach.sh" "$S") & step "GUI_ATTACH_REQUESTED"
 fi
+
+# Perception, tracker and Gazebo readers run beside Gazebo in the simulation container.
+# Docker Desktop host networking does not carry Gazebo Transport payloads or ROS DDS discovery
+# back into this WSL process; all their files are shared through the existing /workspace mount.
+c=$(sim_container) || abort_flight "no simulation container found"
+step "SIM_CONTAINER $c"
+D_CONTAINER="/workspace/$T/recordings/$LABEL"
+S_CONTAINER="/vla_logs/runs/$LABEL"
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1 FASTDDS_BUILTIN_TRANSPORTS=UDPv4 YOLO_AUTOINSTALL=False VLA_WEIGHTS='$VLA_WEIGHTS_CONTAINER' HF_HOME=/vla_data/huggingface; exec timeout -s INT 3000 nice -n 15 python3 -I /vla/code/rtf_logger.py '$S_CONTAINER/gz_stats.csv' 3000 '$D_CONTAINER/live/stop' > '$S_CONTAINER/rtf_logger.out' 2>&1"
+step "RTF_LOGGER_STARTED container=$c"
 
 # S12-4 U5: TRACKER=t0 (default) | t2r; t2r needs the detector's HSV descriptors (HSV=1)
 export TRACKER=${TRACKER:-t0}
@@ -234,39 +274,33 @@ export SEED_RULE=${SEED_RULE:-}
 step "IDENTITY_MODE seed_ambig=$SEED_AMBIG row5=$ROW5 seed_rule=${SEED_RULE:-file} idlad=$IDLAD"
 # 1. detector: load + warm up on real frames
 cd "$SCR/code"
-(OMP_NUM_THREADS=2 nice -n 10 "$VLA_VENV_DETECTOR/bin/python" -I vla_detect_live.py "$D/live" 2400 > "$D/detect_live.out" 2>&1) &
-P_DET=$!; PIDS+=($P_DET)
-step "DETECTOR_STARTED pid=$P_DET"
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1 FASTDDS_BUILTIN_TRANSPORTS=UDPv4 YOLO_AUTOINSTALL=False VLA_WEIGHTS='$VLA_WEIGHTS_CONTAINER' HF_HOME=/vla_data/huggingface OMP_NUM_THREADS=2; cd /vla/code; exec timeout -s INT 2400 nice -n 10 '$VLA_CONTAINER_DETECTOR/bin/python' -I vla_detect_live.py '$D_CONTAINER/live' 2400 > '$D_CONTAINER/detect_live.out' 2>&1"
+step "DETECTOR_STARTED container=$c"
 if [ -n "${BRAIN_CMD:-}" ]; then  # S12: loads in parallel with the detector (takeoff race)
   mkdir -p "$D/live/brain"
-  (HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLM_PERFRAME=${VLM_PERFRAME:-0} OMP_NUM_THREADS=2 nice -n 10 \
-    "$VLA_VENV_BRAIN/bin/python" -I "$SCR/code/vlm_brain.py" "$D/live/brain" "$BRAIN_CMD" 2400 > "$D/brain.out" 2>&1) &
-  P_BRAIN=$!; PIDS+=($P_BRAIN)
-  step "BRAIN_STARTED pid=$P_BRAIN cmd=\"$BRAIN_CMD\" perframe=${VLM_PERFRAME:-0}"
+  docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1 FASTDDS_BUILTIN_TRANSPORTS=UDPv4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLM_PERFRAME='${VLM_PERFRAME:-0}' OMP_NUM_THREADS=2 HF_HOME=/vla_data/huggingface; cd /vla/code; exec timeout -s INT 2400 nice -n 10 '$VLA_CONTAINER_BRAIN/bin/python' -I vlm_brain.py '$D_CONTAINER/live/brain' '$BRAIN_CMD' 2400 > '$D_CONTAINER/brain.out' 2>&1"
+  step "BRAIN_STARTED container=$c cmd=\"$BRAIN_CMD\" perframe=${VLM_PERFRAME:-0}"
 fi
-for i in $(seq 1 300); do [ -f "$D/live/detect_ready" ] && break; takeoff_seen && abort_flight "takeoff before detector ready"; kill -0 $P_DET 2>/dev/null || abort_flight "detector died: $(tail -1 "$D/detect_live.out")"; sleep 1; done
+for i in $(seq 1 300); do [ -f "$D/live/detect_ready" ] && break; takeoff_seen && abort_flight "takeoff before detector ready"; docker exec "$c" pgrep -f 'vla_detect_live.py' >/dev/null || abort_flight "detector died: $(tail -1 "$D/detect_live.out")"; sleep 1; done
 [ -f "$D/live/detect_ready" ] || abort_flight "detector not ready in 300 s"
 step "DETECTOR_READY $(cat "$D/live/detect_ready")"
 if [ "${GUI:-0}" = 1 ]; then
   # display only: reads the camera topic (4 Hz) and the flight's logs; logs its own CPU
-  (nice -n 15 python3 -I "$SCR/code/vla_viewer.py" "$D/live" "$RLOG" "$S" > "$S/viewer.out" 2>&1) &
-  step "VIEWER_STARTED pid=$!"
+  docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1; exec timeout -s INT 2400 nice -n 15 '$VLA_CONTAINER_DETECTOR/bin/python' -I /vla/code/vla_viewer.py '$D_CONTAINER/live' '/workspace/$T/recordings/$LABEL/relay/$RLOG_NAME' '$S_CONTAINER' > '$S_CONTAINER/viewer.out' 2>&1"
+  step "VIEWER_STARTED container=$c"
 fi
 
 # 1a. (S6) VLM brain, only when BRAIN_CMD is set (e.g. BRAIN_CMD="follow the red car"); VLM_PERFRAME=1 = the
 # hover load test (Florence grounding on every new frame, nothing sent). Async: no flight waits on it later.
 if [ -n "${BRAIN_CMD:-}" ]; then
-  for i in $(seq 1 180); do grep -q '"k": "ready"' "$D/live/brain/brain.jsonl" 2>/dev/null && break; takeoff_seen && abort_flight "takeoff before the brain was ready"; kill -0 $P_BRAIN 2>/dev/null || abort_flight "brain died: $(tail -2 "$D/brain.out" | tr '\n' ' ')"; sleep 1; done
+  for i in $(seq 1 180); do grep -q '"k": "ready"' "$D/live/brain/brain.jsonl" 2>/dev/null && break; takeoff_seen && abort_flight "takeoff before the brain was ready"; docker exec "$c" pgrep -f 'vlm_brain.py' >/dev/null || abort_flight "brain died: $(tail -2 "$D/brain.out" | tr '\n' ' ')"; sleep 1; done
   grep -q '"k": "ready"' "$D/live/brain/brain.jsonl" 2>/dev/null || abort_flight "brain not ready in 180 s"
   step "BRAIN_READY $(grep '"k": "ready"' "$D/live/brain/brain.jsonl" | head -1)"
 fi
 
 # 1b. truth monitor (abort / scoring only): must read truth within 10 s
-c=$(sim_container) || abort_flight "no simulation container found"
-step "SIM_CONTAINER $c"
 MON_MODE=s3b; [ "$SCRIPT" = live ] && MON_MODE=s3
-(cd "$REPO/$T" && python3 -u "$SCR/code/s3_monitor.py" "$WORLD_SDF" "$TRUTH" "$RLOG" \
-  "$D/live/follow_live.jsonl" "$D/live/arm" "$D/live/stop" "$c" $MON_MODE > "$S/monitor.log" 2>&1) & PIDS+=($!)
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1; cd /workspace/$T; exec timeout -s INT 3000 python3 -u /vla/code/s3_monitor.py '$WORLD_SDF' '$TRUTH' '/workspace/$T/recordings/$LABEL/relay/$RLOG_NAME' '$D_CONTAINER/live/follow_live.jsonl' '$D_CONTAINER/live/arm' '$D_CONTAINER/live/stop' self '$MON_MODE' > '$S_CONTAINER/monitor.log' 2>&1"
 step "MONITOR_STARTED mode=$MON_MODE"
 for i in $(seq 1 10); do grep -q TRUTH_OK "$S/monitor.log" 2>/dev/null && break; sleep 1; done
 grep -q TRUTH_OK "$S/monitor.log" || abort_flight "monitor not reading truth within 10 s: $(tail -2 "$S/monitor.log" | tr '\n' ' ')"
@@ -277,26 +311,29 @@ RELAY_ARGS="--mode $RELAY_MODE"; [ "$SCRIPT" != live ] && RELAY_ARGS="--mode liv
 RELAY_ARGS="$RELAY_ARGS ${RELAY_EXTRA:-}"  # e.g. RELAY_EXTRA="--policy v2 --lead-s 1.0"
 docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; cd /workspace/test_worlds/vla_follow && exec timeout -s INT 2400 nice -n 10 python3 tools/vla_relay.py $RELAY_ARGS --log recordings/$LABEL/relay > recordings/$LABEL/relay.out 2>&1"
 step "RELAY_STARTED container=$c args=$RELAY_ARGS"
-(set +u; source /opt/ros/jazzy/setup.bash; set -u; OMP_NUM_THREADS=2 nice -n 10 \
-  env BRAIN=$([ -n "${BRAIN_CMD:-}" ] && [ "${VLM_PERFRAME:-0}" = 0 ] && echo 1 || echo 0) LADDER=${LADDER:-0} python3 vla_follow_live.py "$D/live" 2400 "$TRACK_CLASSES" > "$D/follow_live.out" 2>&1) &
-P_TRK=$!; PIDS+=($P_TRK)
-step "TRACKER_STARTED pid=$P_TRK"
+BRAIN_FLAG=0
+[ -n "${BRAIN_CMD:-}" ] && [ "${VLM_PERFRAME:-0}" = 0 ] && BRAIN_FLAG=1
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export FASTDDS_BUILTIN_TRANSPORTS=UDPv4 OMP_NUM_THREADS=2 TRACKER='$TRACKER' HSV='$HSV' SEED_AMBIG='$SEED_AMBIG' ROW5='$ROW5' SEED_RULE='$SEED_RULE' IDLAD='$IDLAD' STOPGUARD='$STOPGUARD'; cd /vla/code; exec timeout -s INT 2400 nice -n 10 env BRAIN=$BRAIN_FLAG LADDER=${LADDER:-0} python3 -u vla_follow_live.py '$D_CONTAINER/live' 2400 '$TRACK_CLASSES' > '$D_CONTAINER/follow_live.out' 2>&1"
+step "TRACKER_STARTED container=$c"
 ok=0
 for i in $(seq 1 10); do
   sleep 1
-  kill -0 $P_TRK 2>/dev/null || abort_flight "tracker died: $(tail -2 "$D/follow_live.out" | tr '\n' ' ')"
+  docker exec "$c" pgrep -f 'vla_follow_live.py' >/dev/null || abort_flight "tracker died: $(tail -2 "$D/follow_live.out" | tr '\n' ' ')"
   grep -q '"k": "alive"' "$D/live/follow_live.jsonl" 2>/dev/null && { ok=1; break; }
 done
 [ $ok = 1 ] || abort_flight "tracker not logging within 10 s"
 step "TRACKER_ALIVE"
+# Keep a short in-container ROS topic probe with each run so missing publishers or message flow is
+# visible without trying to infer it from a topic name alone.
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; exec timeout -s INT 12 python3 -u /vla/code/ros_topic_probe.py 10 > '$S_CONTAINER/ros_preflight.log' 2>&1"
+step "ROS_TOPIC_PROBE_STARTED"
 for i in $(seq 1 20); do grep -q '"k": "start"' "$RLOG" 2>/dev/null && break; sleep 1; done
 grep -q '"k": "start"' "$RLOG" 2>/dev/null || abort_flight "relay not logging"
 step "RELAY_ALIVE"
 
 # 3. recorders (light; verified in flight B), also before takeoff
 docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; cd /workspace/test_worlds/vla_follow/recordings/$LABEL && exec timeout -s INT 2400 ros2 bag record -o bag --use-sim-time /stereo_depth/points /fmu/out/vehicle_odometry /fmu/out/vehicle_local_position_v1 /fmu/out/vehicle_attitude /drone_city_nav/vehicle_state /drone_city_nav/mppi/navigation_health /drone_city_nav/navigation_objective /drone_city_nav/mission_waypoint_acknowledgement /drone_city_nav/obstacle_memory_status /drone_city_nav/vertical_safety/terrain /drone_city_nav/vertical_safety/stop_height /clock > bag_record.log 2>&1"
-(STOP_FILE="$D/live/stop" OMP_NUM_THREADS=2 nice -n 10 "$VLA_VENV_DETECTOR/bin/python" -I vla_host_capture.py record "$D/rgb" 2400 > "$D/record.out" 2>&1) &
-P_REC=$!
+docker exec -d "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export GZ_PARTITION='$GZ_PARTITION' GZ_IP=127.0.0.1 FASTDDS_BUILTIN_TRANSPORTS=UDPv4 OMP_NUM_THREADS=2 STOP_FILE='$D_CONTAINER/live/stop'; exec timeout -s INT 2400 nice -n 10 '$VLA_CONTAINER_DETECTOR/bin/python' -I /vla/code/vla_host_capture.py record '$D_CONTAINER/rgb' 2400 > '$D_CONTAINER/record.out' 2>&1"
 step "RECORDERS_STARTED"
 # S12-4 VIEW-1 (user approval U4): VIEW=1 (default 1 with GUI=1) = a read-only container subscriber (view1_sender.py,
 # publishes nothing) sending a downsampled obstacle map + horizon over local UDP at <= 2 Hz to a host window
@@ -341,14 +378,55 @@ if [ "$SCRIPT" = live ]; then
   (python3 -u "$SCR/code/s3_director.py" "$RLOG" "$D/live" "$S/steps.log" $DIRECTOR_ARGS > "$S/director.log" 2>&1) & PIDS+=($!)
   step "DIRECTOR_STARTED"
 fi
-takeoff_seen && abort_flight "takeoff before all loads were up"
+NAV_READINESS_TIMEOUT_S=${NAV_READINESS_TIMEOUT_S:-180}
+PRECHECK_HOLD_S=0
+if [ "${PRECHECK_ONLY:-0}" = 1 ]; then PRECHECK_HOLD_S=${PRECHECK_DWELL_S:-10}; fi
+rm -f "$S/nav_readiness.exit"
+step "NAV_STARTUP_READINESS_STARTED timeout_s=$NAV_READINESS_TIMEOUT_S hold_s=$PRECHECK_HOLD_S"
+(
+  docker exec "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; export FASTDDS_BUILTIN_TRANSPORTS=UDPv4; python3 /vla/code/nav_startup_readiness.py --timeout-s '$NAV_READINESS_TIMEOUT_S' --hold-s '$PRECHECK_HOLD_S' --tracker-log '$D_CONTAINER/live/follow_live.jsonl'"
+  echo "$?" > "$S/nav_readiness.exit"
+) > "$S/nav_readiness.log" 2>&1 &
+NAV_READINESS_PID=$!; PIDS+=("$NAV_READINESS_PID")
+NAV_READINESS_WAIT=$((NAV_READINESS_TIMEOUT_S + PRECHECK_HOLD_S + 10))
+for i in $(seq 1 "$NAV_READINESS_WAIT"); do
+  takeoff_seen && abort_flight "takeoff before startup readiness signal"
+  a=$(any_abort); [ -n "$a" ] && abort_flight "$a"
+  [ -f "$S/nav_readiness.exit" ] && break
+  sleep 1
+done
+[ -f "$S/nav_readiness.exit" ] || abort_flight "startup readiness timed out after ${NAV_READINESS_WAIT}s"
+nav_ready_rc=$(cat "$S/nav_readiness.exit")
+[ "$nav_ready_rc" = 0 ] || abort_flight "navigation or sensor readiness failed: $(tail -1 "$S/nav_readiness.log")"
+step "NAV_STARTUP_READINESS_OK $(tail -1 "$S/nav_readiness.log")"
+takeoff_seen && abort_flight "takeoff before mission start signal"
 a=$(any_abort); [ -n "$a" ] && abort_flight "$a"
 step "ALL_READY_WAITING_FOR_TAKEOFF"
 
-# 4. takeoff (automatic) and flight
+# Ground-only precheck: the navigation node's mission-start interlock stays closed through cleanup.
+if [ "${PRECHECK_ONLY:-0}" = 1 ]; then
+  step "PRECHECK_ONLY_COMPLETE"
+  exit 0
+fi
+
+# Release the explicit navigation interlock only after every startup/readiness gate has passed.
+step "MISSION_START_SIGNAL_REQUESTED topic=/drone_city_nav/mission_start"
+if ! docker exec "$c" bash -c "set +u; source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash; python3 /vla/code/mission_start_signal.py /drone_city_nav/mission_start --timeout-s 10" > "$S/mission_start_signal.log" 2>&1; then
+  abort_flight "mission start signal failed: $(tail -1 "$S/mission_start_signal.log")"
+fi
+step "MISSION_START_SIGNAL_PUBLISHED topic=/drone_city_nav/mission_start"
+for i in $(seq 1 20); do
+  grep -q 'MISSION_START_GATE released signal_received=true' "$R/ros_drone_nav.log" 2>/dev/null && break
+  a=$(any_abort); [ -n "$a" ] && abort_flight "$a"
+  sleep 0.5
+done
+grep -q 'MISSION_START_GATE released signal_received=true' "$R/ros_drone_nav.log" 2>/dev/null || abort_flight "navigation did not acknowledge mission-start signal"
+step "MISSION_START_GATE_ACKNOWLEDGED"
+
+# 4. wait for the explicitly released takeoff and continue the flight.
 for i in $(seq 1 400); do
   takeoff_seen && break
-  kill -0 $P_TRK 2>/dev/null || abort_flight "tracker died before takeoff"
+  docker exec "$c" pgrep -f 'vla_follow_live.py' >/dev/null || abort_flight "tracker died before takeoff"
   a=$(any_abort); [ -n "$a" ] && abort_flight "$a"
   sleep 1
 done
@@ -387,7 +465,6 @@ step "FLIGHT_WINDOW_END"
 touch "$D/live/stop"
 docker exec "$c" pkill -INT -f "ros2 bag record" 2>/dev/null
 docker exec "$c" pkill -INT -f "vla_relay.py" 2>/dev/null
-wait $P_DET $P_REC 2>/dev/null
 cp "$R/ros_drone_nav.log" "$R/px4_drone_nav.log" "$R/resources.csv" "$S/" 2>/dev/null
 step "PROCESSES_STOPPED"
 grep -h MISSION_RESULT "$R/ros_drone_nav.log" | tail -1 | cut -c1-200

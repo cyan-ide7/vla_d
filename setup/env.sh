@@ -11,11 +11,12 @@ export VLA_ROOT="${VLA_ROOT:-$_vla_here}"
 export VLA_NAV="${VLA_NAV:-$VLA_ROOT/drone_nav/px4-ros2-drone-nav}"
 export VLA_DATA="${VLA_DATA:-$VLA_ROOT/data}"
 export VLA_LOGS="${VLA_LOGS:-$VLA_ROOT/logs}"
-export VLA_WEIGHTS="${VLA_WEIGHTS:-$VLA_DATA/weights/full_finetune.pt}"
+export VLA_WEIGHTS="${VLA_WEIGHTS:-$VLA_ROOT/model_weights/full_finetune.pt}"
 export HF_HOME="${HF_HOME:-$VLA_DATA/huggingface}"
+export VLA_VENV_DETECTOR="${VLA_VENV_DETECTOR:-$HOME/venvs/vla-detector-cu126}"
+export VLA_VENV_BRAIN="${VLA_VENV_BRAIN:-$HOME/venvs/vla-vlm-cu126}"
 mkdir -p "$VLA_DATA/weights" "$VLA_LOGS/runs" "$VLA_LOGS/launcher"
 unset _vla_here
-# Python venvs the launcher runs (defaults shown; uncomment and edit to use others):
-# export VLA_VENV_DETECTOR="$HOME/venvs/vla-detector-cu126"
-# export VLA_VENV_BRAIN="$HOME/venvs/vla-vlm-cu126"
-echo "VLA_ROOT=$VLA_ROOT VLA_NAV=$VLA_NAV VLA_DATA=$VLA_DATA VLA_LOGS=$VLA_LOGS"
+# The same venv paths are bind-mounted read-only into the Gazebo container so
+# Gazebo Transport, ROS 2 and the GPU consumers share one network namespace.
+echo "VLA_ROOT=$VLA_ROOT VLA_NAV=$VLA_NAV VLA_DATA=$VLA_DATA VLA_LOGS=$VLA_LOGS VLA_WEIGHTS=$VLA_WEIGHTS"

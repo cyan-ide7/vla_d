@@ -1,28 +1,34 @@
-# How to run the final configuration (simulation only)
+# How to run the VLA simulation (simulation only)
 
-The drone (PX4 SITL in Gazebo Harmonic, ROS 2 Jazzy) takes off, flies a short scripted mission, and is then told
-"follow the red car". The red car drives a fixed course; the drone follows it at about 5 m using its camera only
-(detector + Florence-2 + tracker); a relay is the only program that sends it goals. Test programs (a truth monitor and
-a watchdog) stop the flight on a safety rule or a simulator stall. Nothing here flies a real drone.
+PX4 SITL, Gazebo Harmonic, ROS 2 Jazzy, perception, tracking, and monitoring run in the Docker simulation container.
+The launcher checks sensor/navigation/tracker readiness and requires an explicit mission-start signal before takeoff.
+The watchdog stops the flight if a safety rule fires or simulation speed drops below its configured threshold.
+Nothing here flies a real drone. The latest short live test reached takeoff but stopped when RTF dropped to 0.29,
+below the 0.30 watchdog minimum; mission completion is not yet verified.
 
 ## 1. What you need
 
-- Ubuntu 24.04, an NVIDIA GPU with at least 8 GB and its driver, 16 GB RAM, about 60 GB free disk.
-- Docker usable by your user, with the NVIDIA container toolkit (`docker info` lists the `nvidia` runtime).
-- On the host (apt): ROS 2 Jazzy (`ros-jazzy-ros-base`, `ros-jazzy-sensor-msgs-py`), Gazebo Harmonic (`gz-harmonic`,
-  `python3-gz-transport13`, `python3-gz-msgs10`), `python3-opencv`, `python3-numpy`, `python3-venv`, `git`, `curl`.
-  The host runs the tracker, the monitor and the viewers; the Gazebo server, PX4, the planner, the relay, the Gazebo GUI
-  and RViz run in the drone-side repo's container (`drone-gazebo-dev:latest`, built by step 6).
+- Windows with Ubuntu 24.04 under WSL 2, Docker Desktop with WSL integration enabled, a working NVIDIA driver/GPU,
+  and enough memory and disk for the model weights, image and build.
+- Docker must work from Ubuntu without a socket permission error. After step 6, verify GPU access with
+  `docker run --rm --gpus all drone-gazebo-dev:latest nvidia-smi`.
+- Git, curl, Python 3, and the shell tools used by the launcher in Ubuntu. ROS 2, Gazebo, PX4 and the VLA Python
+  dependencies are supplied by the simulation image and mounted Python environments. The launcher runs tracker,
+  monitor and viewers alongside Gazebo inside that container.
 - Desktop or laptop: nothing to do. The launcher logs the power state (`host_gate.txt`) but never refuses on it; on
   a laptop, mains power is still advised (two earlier simulator stalls coincided with the adapter reading offline).
 
-## 2. Steps (copy-paste, from the clone)
+## 2. Setup (run inside Ubuntu 24.04 / WSL)
 
 ```bash
-git clone https://github.com/VLA-org/Middleware.git && cd Middleware
-source setup/env.sh                      # sets VLA_ROOT, VLA_NAV, VLA_DATA, VLA_LOGS; do this in every new shell
+cd /mnt/c/Users/cyani/Desktop/Middleware
+export VLA_NAV="$HOME/drone_nav/px4-ros2-drone-nav"
+export VLA_DATA="$HOME/vla_data" VLA_LOGS="$HOME/vla_logs"
+export VLA_VENV_DETECTOR="$HOME/venvs/vla-detector-cu126"
+export VLA_VENV_BRAIN="$HOME/venvs/vla-vlm-cu126"
+source setup/env.sh                      # run in every new shell; prints the resolved paths
 ```
-3. Two Python venvs. Skip if you already have them. The launcher runs them from these default paths; to use others,
+Create the two Python venvs if needed. The launcher runs them from these paths; to use others,
    set `VLA_VENV_DETECTOR` and `VLA_VENV_BRAIN` (folders holding `bin/python`; see `setup/env.sh`). Both requirements
    files start with `--extra-index-url https://download.pytorch.org/whl/cu126`, where the `+cu126` torch wheels come from.
 ```bash
@@ -34,17 +40,28 @@ python3 -m venv ~/venvs/vla-vlm-cu126      && ~/venvs/vla-vlm-cu126/bin/pip inst
 setup/get_models.sh                      # setup/get_models.sh --check only checks the URLs and lists what is in place
 ```
 5. The fine-tuned detector weights (not public, not downloadable): put the file at `$VLA_WEIGHTS`
-   (default `data/weights/full_finetune.pt`), see "Models" below. `setup/get_models.sh --check` must then print
+   (default `$VLA_ROOT/model_weights/full_finetune.pt`), see "Models" below. `setup/get_models.sh --check` must then print
    `ok  fine-tuned detector`.
-6. Build the drone side (fetches upstream at `00e837d7`, applies the patch, checks the tree equals the flown commit
-   `a561f3e9`, copies the test world in, then the repo's own `bootstrap.sh --no-run`: docker image, PX4 v1.17.0,
-   the build; all in the container; the first time takes about an hour and downloads several GB):
+6. Build the drone side (fetches upstream at `00e837d7`, applies the safety, container-mount, XRCE and takeoff-gate
+   patches, verifies tree `3a1f987676e48c47ddb5160a9cd57005399f04e3`, copies the test world, then builds the image,
+   PX4 v1.17.0 and ROS workspace; first build downloads several GB):
 ```bash
 setup/build_drone_nav.sh
 ```
-   Already have a built drone side at `a561f3e9` (from an earlier clone)? Set `VLA_NAV` to it before step 6: the
-   script checks its tree and finds everything built, so a run starts in minutes instead of a fresh ~30-minute build.
-7. Fly. Arguments: world, truth file, scenario, director arguments, a new flight name (each name only once).
+   An existing checkout is reused only if its staged tree matches the pinned hash above; do not point `VLA_NAV` at an
+   older tree such as `a561f3e9`. The script stops instead of silently building from a different source tree.
+7. Start with a ground-only precheck. It verifies readiness and holds on the ground for 10 seconds without releasing
+   the mission-start signal:
+```bash
+PRECHECK_ONLY=1 PRECHECK_DWELL_S=10 bash code/vla_flight.sh readiness_check_1
+```
+Then try a short live simulation (use a unique label each time):
+```bash
+FLIGHT_S=240 TRACKER=t2r SCRIPT=live GAZE=0 GUI=0 BRAIN_CMD="follow the red car" \
+  bash code/vla_flight.sh live_check_1
+```
+The frozen scored-flight wrapper is still available for its five arguments (world, truth, scenario, director arguments,
+run name), but do not treat it as a successful mission until a live run completes:
 ```bash
 # E7 course (the car drives seven legs at 2.5 m/s)
 bash code/fly_final.sh vla_follow_lit_01_e7r3.sdf targets_truth_e7r3.json vla_follow_lit_01_s5shadow_scenario.json "s4a 235" user_e7_1
@@ -59,12 +76,11 @@ bash /tmp/fly_check.sh vla_follow_lit_01_e7r3.sdf targets_truth_e7r3.json vla_fo
 
 ## 3. What you should see
 
-The terminal prints `waiting for a quiet host` until the 1-minute load is below 1.5 and no container runs (up to
-600 s), then `LAUNCH <name>` and the settings. A Gazebo window, an RViz window and a camera viewer open by themselves
-(about 1 min after launch). The drone arms about 85 s after launch, takes off, flies the repo's short mission, then
-holds; the tracker is armed, the car starts at sim time 120 s, and the drone follows it. The flight ends by itself at
-sim time 235 s (or 300 s after takeoff; 120 s for the check flight) and every window closes. Last lines:
-`END <name> launcher exit 0; docker ps: 0` and the tail of `steps.log` (`CLEANUP_DONE`). Expect 5-8 minutes.
+The launcher's `steps.log` should show `NAV_STARTUP_READINESS_OK`, `MISSION_START_SIGNAL_PUBLISHED`,
+`MISSION_START_GATE_ACKNOWLEDGED`, then `TAKEOFF`. A precheck should instead show `PRECHECK_ONLY_COMPLETE`
+without a mission-start signal or takeoff. Every exit should finish with `CLEANUP_DONE` and no simulation container.
+The latest live test reached takeoff but the watchdog stopped it at RTF 0.29 (< 0.30), so a complete mission is not yet
+expected; see [BLOCKER_RESOLUTION.md](BLOCKER_RESOLUTION.md) for current evidence and next steps.
 
 ## 4. Where the outputs go
 
@@ -72,7 +88,7 @@ sim time 235 s (or 300 s after takeoff; 120 s for the check flight) and every wi
 |---|---|
 | `$VLA_LOGS/launcher/<name>.launcher.out` | the launcher's console |
 | `$VLA_LOGS/runs/<name>/` | `steps.log` (milestones), `monitor.log` (truth monitor), `watchdog.log`, `director.log`, `gz_stats.csv` (sim clock), GUI / RViz / viewer logs |
-| `$VLA_NAV/test_worlds/vla_follow/recordings/<name>/` | relay log `relay/relay_live.jsonl`, tracker `live/follow_live.jsonl`, detector `live/detect_live.jsonl`, brain `live/brain/`, camera frames `rgb/`, ROS bag `bag/` (about 330 MB per E7 flight) |
+| `$VLA_NAV/test_worlds/vla_follow/recordings/<name>/` | relay log `relay/relay_live.jsonl`, tracker `live/follow_live.jsonl`, detector `live/detect_live.jsonl`, brain `live/brain/`, camera frames `rgb/`, ROS bag `bag/` |
 | `$VLA_NAV/log/runs/<run id>/` and the PX4 ulog under `$VLA_NAV/external/PX4-Autopilot/build/px4_sitl_default/rootfs/0/log/` | planner / offboard logs; the drone-side repo deletes these after a week |
 
 ## 5. Main settings (fixed in `code/fly_final.sh`; a change is a different configuration)
@@ -89,7 +105,7 @@ sim time 235 s (or 300 s after takeoff; 120 s for the check flight) and every wi
 |---|---|---|---|
 | Florence-2-base (brain) | `$HF_HOME/hub/models--florence-community--Florence-2-base` (read offline) | revision `00921df66db728a9ceb750f5eca43e5c203a2051` | `setup/get_models.sh` |
 | YOLO-World `yolov8s-worldv2.pt` (base of the fine-tune) | `$VLA_DATA/weights/stock/yolov8s-worldv2.pt` | sha256 `9b2c17ab…2cf27792` | `setup/get_models.sh` |
-| fine-tuned detector `full_finetune.pt` | `$VLA_WEIGHTS` (default `$VLA_DATA/weights/full_finetune.pt`) | sha256 `4c00e1c05fe2fcec514ca85b5470400eadd9e3d3546efd94e2dce7d486f6414e`, 25.8 MB | ask the project owner for the file, or retrain (below) |
+| fine-tuned detector `full_finetune.pt` | `$VLA_WEIGHTS` (default `$VLA_ROOT/model_weights/full_finetune.pt`) | sha256 `4c00e1c05fe2fcec514ca85b5470400eadd9e3d3546efd94e2dce7d486f6414e`, 25.8 MB | supplied in the project folder, or retrain (below) |
 
 The fine-tuned file is YOLO-World `yolov8s-worldv2.pt` trained by Ultralytics 8.4.146 on VisDrone (10 classes:
 pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor), 35 epochs, 640 px, batch 32,

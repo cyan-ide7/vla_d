@@ -36,6 +36,8 @@ def freqs_mhz():
 
 
 def summary(v):
+    if not v:
+        return "unavailable (n=0)"
     s = sorted(v)
     return f"min {s[0]:.0f} p50 {s[len(s) // 2]:.0f} max {s[-1]:.0f} MHz (n={len(s)})"
 

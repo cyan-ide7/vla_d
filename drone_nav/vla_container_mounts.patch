@@ -1,0 +1,28 @@
+diff --git a/scripts/container_run.sh b/scripts/container_run.sh
+index 69eb6ee..f8e01fd 100755
+--- a/scripts/container_run.sh
++++ b/scripts/container_run.sh
+@@ -24,6 +24,15 @@ if ! command -v nvidia-smi >/dev/null 2>&1 ||
+ fi
+ gpu_args=(--gpus all)
+ 
++# VLA processes share Gazebo and ROS 2 in this container. Project code is read-only,
++# model data and Python environments are read-only, and per-run logs are writable.
++vla_mount_args=()
++if [[ -n "${VLA_ROOT:-}" ]]; then vla_mount_args+=(--volume "${VLA_ROOT}:/vla:ro"); fi
++if [[ -n "${VLA_DATA:-}" ]]; then vla_mount_args+=(--volume "${VLA_DATA}:/vla_data:ro"); fi
++if [[ -n "${VLA_LOGS:-}" ]]; then vla_mount_args+=(--volume "${VLA_LOGS}:/vla_logs:rw"); fi
++if [[ -n "${VLA_VENV_DETECTOR:-}" ]]; then vla_mount_args+=(--volume "${VLA_VENV_DETECTOR}:/opt/vla-detector-cu126:ro"); fi
++if [[ -n "${VLA_VENV_BRAIN:-}" ]]; then vla_mount_args+=(--volume "${VLA_VENV_BRAIN}:/opt/vla-vlm-cu126:ro"); fi
++
+ tty_args=(-i)
+ if [[ -t 0 && -t 1 ]]; then
+   tty_args=(-it)
+@@ -194,6 +203,7 @@ docker run --rm "${tty_args[@]}" \
+   "${gpu_args[@]}" \
+   "${group_args[@]}" \
+   "${env_args[@]}" \
++  "${vla_mount_args[@]}" \
+   --volume "${repo_root}:/workspace:rw" \
+   --volume /tmp/.X11-unix:/tmp/.X11-unix:ro \
+   "${xauthority_args[@]}" \
